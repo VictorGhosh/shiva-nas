@@ -1,0 +1,114 @@
+#!/bin/bash
+
+##
+# /tmp/storage_pool_spin_check/[sdb|sdc].log
+# STATUS=[SPUN_UP|SPUN_DOWN]	most recent drive state
+# LAST_CHANGE=[date +%s]	when the drive entered it current state
+# LAST_CHECK=[date +%s]		last time this script checked on the drive
+# EMAIL_SENT=[date +%s]		when an alert email was send as a result of THIS drive. cleared on clear email
+##
+
+ALERT_SEC=3600
+
+LOG_LOCATION="/tmp/storage_pool_spin_check/"
+
+TARGET_DRIVES=("/dev/sdb" "/dev/sdc")
+
+logmsg() {
+	echo "$(date +%Y-%m-%d_%H:%M:%S) [mains] $1"
+}
+
+# no atomic move so I will account for bad reads in the consumers
+write_log() {
+	local log="$1"
+	printf "STATUS=$STATUS\nLAST_CHANGE=$LAST_CHANGE\nLAST_CHECK=$LAST_CHECK\nLAST_ALERT=$LAST_ALERT\n" > "$log"
+}
+
+# format dates but allow non values
+fmt_date() {
+    [[ -n "$1" ]] && date -d "@$1" "+%m/%d/%Y_%H:%M:%S" || echo "unknown"
+}
+
+email_handler() {
+	info=""	
+	states=""
+	for drive in "${TARGET_DRIVES[@]}"; do
+		log="$LOG_LOCATION${drive//\//-}.log"
+		source "$log"
+
+		# general info
+		states+="$drive:\n\tstatus "$STATUS"\n \
+			\tlast change $(fmt_date "$LAST_CHANGE")\n \
+			\tlast check $(fmt_date "$LAST_CHECK")\n \
+			\tlast alert $(fmt_date "$LAST_ALERT")\n"
+		
+		# drive is exiting alert state
+		if [[ "$STATUS" == "SPUN_DOWN" && "$LAST_ALERT" -gt 0 ]]; then
+			info+="\t$drive - Return to normal\n"
+			LAST_ALERT=0
+			write_log "$log"
+		# drive is entering alert state
+		elif [[ ("$STATUS" == "SPUN_UP" && $(( $(date +%s) - $LAST_CHANGE )) -gt "$ALERT_SEC") \
+			&& "$LAST_ALERT" -eq 0 ]]; then
+			info+="\t$drive - In alert state. This drive has been spun up for longer then the threshold\n"
+			LAST_ALERT=$(date +%s)
+			write_log "$log"
+		fi
+	done
+	# send email if there is info to share
+	if [[ -n "$info" ]]; then
+		logmsg "Email warrented, sending..."
+		message=$(echo -e "$(date)\nAlerts:\n${info}\nCurrent States:\n${states}")
+		/usr/local/emhttp/webGui/scripts/notify -s "Storage array spin time watcher alert" -d "$message"
+	fi
+}
+
+email_handler_required=false
+for drive in "${TARGET_DRIVES[@]}"; do
+	
+	log="$LOG_LOCATION${drive//\//-}.log"
+	
+	if [ ! -f "$log" ]; then
+		logmsg "Log missing - creating $log"
+		mkdir -p "$LOG_LOCATION"
+		STATUS="SPUN_DOWN"
+		LAST_CHANGE="$(date +%s)"
+		LAST_CHECK="$(date +%s)"
+		LAST_ALERT="0"
+		write_log "$log"
+	fi
+
+	# Get current drive status
+	raw_state=$(smartctl -i -n standby $drive)
+	if [[ $(echo "$raw_state" | grep "Device is in") == *"STANDBY"* ]]; then
+		current_status="SPUN_DOWN"
+	elif [[ $(echo "$raw_state" | grep "Power mode is") == *"ACTIVE"* ]]; then
+		current_status="SPUN_UP"
+	else
+		logmsg "ERROR: Drive state is unknown for $drive"
+		continue
+	fi
+
+	# Update log
+	source "$log"
+	
+	LAST_CHECK="$(date +%s)"
+	if [[ "$STATUS" == "$current_status" ]]; then
+		write_log "$log"
+	else
+		STATUS="$current_status"
+		LAST_CHANGE="$(date +%s)"
+		write_log "$log"
+	fi
+
+	# Check if email is warrented
+	if [[ "$STATUS" == "SPUN_UP" && $(( $(date +%s) - $LAST_CHANGE )) -gt "$ALERT_SEC" \
+	       	||  "$LAST_ALERT" -gt 0 ]]; then
+		email_handler_required=true
+	fi
+done
+
+if [[ "$email_handler_required" == true ]]; then
+	logmsg "WARNING: One or more drives have been spun up past threshold."
+	email_handler
+fi

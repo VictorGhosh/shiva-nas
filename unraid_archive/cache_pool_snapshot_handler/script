@@ -1,0 +1,42 @@
+#!/bin/bash
+take_and_rotate() {
+  local dataset=$1
+  local prefix=$2
+  local keep=$3
+  local snap_date=$(date +%Y-%m-%d_%H%M%S)
+  local snap="${dataset}@${prefix}-${snap_date}"
+  echo "taking snapshot - $snap"
+  zfs snapshot "$snap"
+  local snaps=$(zfs list -t snapshot -o name -s creation | grep "^${dataset}@${prefix}-")
+  local count=$(echo "$snaps" | wc -l)
+  if [ "$count" -gt "$keep" ]; then
+    local oldest=$(echo "$snaps" | head -1)
+    echo "destroying snapshot - $oldest"
+    zfs destroy "$oldest"
+  fi
+}
+snapshot_datasets() {
+  local dataset=$1
+  local keep_hourly=$2
+  local keep_daily=$3
+  local keep_weekly=$4
+  # always take an hourly assuming this is run on the hour
+  take_and_rotate "$dataset" "hourly" "$keep_hourly"
+  # daily - check if one exists for today
+  local this_day=$(date +%Y-%m-%d)
+  local last_daily=$(zfs list -t snapshot -o name -s creation | grep "^${dataset}@daily-" | tail -1)
+  if [ -z "$last_daily" ] || ! echo "$last_daily" | grep -q "@daily-${this_day}"; then
+    echo "daily due"
+    take_and_rotate "$dataset" "daily" "$keep_daily"
+  fi
+  # weekly - check if one exists for this week
+  local this_monday=$(date -d "$(date +%Y-%m-%d) -$(date +%u) days +1 day" +%Y-%m-%d)
+  local last_weekly=$(zfs list -t snapshot -o name -s creation | grep "^${dataset}@weekly-" | tail -1)
+  local last_weekly_date=$(echo "$last_weekly" | grep -oP '\d{4}-\d{2}-\d{2}')
+  if [ -z "$last_weekly" ] || [[ "$last_weekly_date" < "$this_monday" ]]; then
+    echo "weekly due"
+    take_and_rotate "$dataset" "weekly" "$keep_weekly"
+  fi
+}
+# trigger storage snapshots
+snapshot_datasets "cache/general" 24 7 3

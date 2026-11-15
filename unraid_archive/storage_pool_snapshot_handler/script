@@ -1,0 +1,56 @@
+#!/bin/bash
+
+##
+# Should only be called by the main storage pool handler script because this is likely to wake the storage pool. 
+# Always takes a weekly snapshot. Takes others as needed and rotates existing. Set how many to keep at the bottom
+##
+
+take_and_rotate() {
+  local dataset=$1
+  local prefix=$2
+  local keep=$3
+
+  local snap_date=$(date +%Y-%m-%d_%H%M%S)
+  local snap="${dataset}@${prefix}-${snap_date}"
+  
+  echo "taking snapshot - $snap"
+  zfs snapshot "$snap"
+
+  local snaps=$(zfs list -t snapshot -o name -s creation | grep "^${dataset}@${prefix}-")
+  local count=$(echo "$snaps" | wc -l)
+
+  if [ "$count" -gt "$keep" ]; then
+    local oldest=$(echo "$snaps" | head -1)
+    echo "destroying snapshot - $oldest"
+    zfs destroy "$oldest"
+  fi
+}
+
+snapshot_datasets() {
+  local dataset=$1
+  local keep_weekly=$2
+  local keep_monthly=$3
+  local keep_yearly=$4
+
+  # always take weekly
+  take_and_rotate "$dataset" "weekly" "$keep_weekly"
+
+  # monthly - check if one exists for this month
+  local this_month=$(date +%Y-%m)
+  local last_monthly=$(zfs list -t snapshot -o name -s creation | grep "^${dataset}@monthly-" | tail -1)
+  if [ -z "$last_monthly" ] || ! echo "$last_monthly" | grep -q "@monthly-${this_month}"; then
+    echo "monthly due"
+    take_and_rotate "$dataset" "monthly" "$keep_monthly"
+  fi
+
+  # yearly - check if one exists for this year
+  local this_year=$(date +%Y)
+  local last_yearly=$(zfs list -t snapshot -o name -s creation | grep "^${dataset}@yearly-" | tail -1)
+  if [ -z "$last_yearly" ] || ! echo "$last_yearly" | grep -q "@yearly-${this_year}"; then
+    echo "yearly due"
+    take_and_rotate "$dataset" "yearly" "$keep_yearly"
+  fi
+}
+
+# trigger storage snapshots
+snapshot_datasets "storage/vault" 4 6 1

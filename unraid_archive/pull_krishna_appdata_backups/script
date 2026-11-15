@@ -1,0 +1,8 @@
+#!/bin/bash
+
+# krishna /home/shiva-backups-agent/.ssh/authorized_keys has the following ot only allow one command. In the future move to
+# rrsync but its annoying to install on unraid
+
+# no-port-forwarding,no-X11-forwarding,no-pty,command="rsync --server --sender . /mnt/user/backups/" ssh-ed25519 <key> shiva
+
+rsync -av --delete --backup --backup-dir="/mnt/user/backups/krishna_appdata/archive/" --exclude="/archive" -e "ssh -i /root/.ssh/id_ed25519 -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no" shiva-backups-agent@krishna.lan:/mnt/user/backups/ /mnt/user/backups/krishna_appdata/

@@ -1,0 +1,32 @@
+#!/bin/bash
+
+##
+# Checks last time storage pool was
+##
+
+MAX_AGE_DAYS=120
+MAX_AGE_SECONDS=$(( MAX_AGE_DAYS * 24 * 60 * 60 ))
+
+# get the last scrub completion date from zpool status
+SCRUB_DATE_STR=$(zpool status storage | grep "scan: scrub" | grep -oE '[A-Z][a-z]{2} [A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}')
+
+if [ -z "$SCRUB_DATE_STR" ]; then
+  echo "no scrub history found for storage pool: scrubbing now"
+  zpool scrub storage
+  exit 0
+fi
+
+LAST_SCRUB_EPOCH=$(date -d "$SCRUB_DATE_STR" +%s)
+CURRENT_EPOCH=$(date +%s)
+SECONDS_SINCE_LAST_SCRUB=$(( CURRENT_EPOCH - LAST_SCRUB_EPOCH ))
+DAYS_SINCE_LAST_SCRUB=$(( SECONDS_SINCE_LAST_SCRUB / 86400 ))
+
+echo "storage pool was last scrubbed on: $SCRUB_DATE_STR ($DAYS_SINCE_LAST_SCRUB days ago)"
+
+# compare time
+if [ "$SECONDS_SINCE_LAST_SCRUB" -gt "$MAX_AGE_SECONDS" ]; then
+  echo "last scrub was over $MAX_AGE_DAYS days ago: scrubbing..."
+  zpool scrub storage
+else
+  echo "last scrub was less than $MAX_AGE_DAYS days ago: no scrub today."
+fi

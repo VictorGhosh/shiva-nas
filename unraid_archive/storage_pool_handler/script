@@ -1,0 +1,62 @@
+#!/bin/bash
+
+###
+# Designed to be the sole waking script for the storage array, i.e. only time it needs to spin up.
+# In order; triggers appdata backup of this server; pulls backups from other servers (TODO), starts
+# the mover, syncs the working share with storage mirror, takes and rotates storage snapshots, if
+# needed runs a zfs scrub (TODO)
+#
+# tldr the mover brings backups to storage and this script updates general so it is backed up as well.
+# snapshots are taken of full pool.
+###
+
+log() {
+  echo "$(date +%Y-%m-%d_%H:%M:%S) [mains] $1"
+}
+
+# Wrap other function logs to match
+run_logged() {
+  local prefix=$1
+  shift
+  "$@" 2>&1 | while IFS= read -r line; do
+    echo "$(date +%Y-%m-%d_%H:%M:%S) [$prefix] $line"
+  done
+}
+
+log "starting run..."
+
+# trigger local appdata backup
+log "triggering appdata backup..."
+run_logged "adbac" php /usr/local/emhttp/plugins/appdata.backup/scripts/backup.php
+
+# verify appdata backup
+if [[ $(ls /mnt/user/backups/shiva_appdata/ | grep $(date +%Y%m%d) | wc -l) -ge 1 ]]; then
+  log "appdate backup completed and exists"
+else
+  log "ERROR! appdata backup completed but could not be located"
+fi
+
+# pull other backup
+log "pulling krishna backups..."
+run_logged "krish" bash "/boot/config/plugins/user.scripts/scripts/pull_krishna_appdata_backups/script"
+
+# trigger mover
+log "starting mover..."
+run_logged "mover" /usr/local/sbin/mover start
+while [ -f /var/run/mover.pid ]; do sleep 10; done
+log "mover done"
+
+# sync working share
+log "syncing vault/general with general share..."
+run_logged "rsync" rsync -av --exclude '.zfs/' --delete /mnt/user/general /mnt/user/vault
+
+# trigger storage snapshots (change schedule in helper script)
+run_logged "snaps" bash "/boot/config/plugins/user.scripts/scripts/storage_pool_snapshot_handler/script"
+
+# trigger scrub if needed
+run_logged "scrub" bash "/boot/config/plugins/user.scripts/scripts/storage_pool_scrubber/script"
+
+log "triggering zfs master plugin refresh..."
+touch /tmp/zfsm_reload
+
+log "done."

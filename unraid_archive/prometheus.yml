@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 15s
+  external_labels:
+    prometheus: shiva
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: node
+    static_configs:
+      - targets: ["shiva.lan:9100"]
+        labels:
+          instance: shiva
+
+  # krishna has hanuman stats
+  - job_name: federate-krishna
+    scrape_interval: 30s
+    honor_labels: true
+    metrics_path: /federate
+    params:
+      'match[]':
+        - '{job=~".+"}'
+    static_configs:
+      - targets: ['krishna.lan:9090']
