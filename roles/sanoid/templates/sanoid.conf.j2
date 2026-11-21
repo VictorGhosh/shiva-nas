@@ -1,0 +1,34 @@
+### 
+# MANAGED VIA ANSIBLE
+# /etc/sanoid/sanoid.conf
+###
+[{{ cache_pool }}/{{ working_dir }}]
+        use_template = files
+        recursive = yes
+
+[{{ cache_pool }}/{{ appdata_dir }}]
+        use_template = appdata
+        recursive = yes
+
+#############################
+# templates below this line #
+#############################
+[template_files]
+        frequently = 0
+        hourly = 36
+        daily = 30
+        weekly = 4
+        monthly = 3
+        yearly = 0
+        autosnap = yes
+        autoprune = yes
+
+[template_appdata]
+        frequently = 0
+        hourly = 0
+        daily = 7
+        weekly = 3
+        monthly = 0
+        yearly = 0
+        autosnap = yes
+        autoprune = yes

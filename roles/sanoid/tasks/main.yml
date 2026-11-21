@@ -1,0 +1,27 @@
+---
+- name: Install sanoid
+  ansible.builtin.apt:
+    name: sanoid
+    state: present
+
+- name: Create path for sanoid.conf
+  ansible.builtin.file:
+    path: /etc/sanoid
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy sanoid.conf from template
+  ansible.builtin.template: 
+    src: sanoid.conf.j2
+    dest: /etc/sanoid/sanoid.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Enable sanoid timer
+  ansible.builtin.systemd_service:
+    name: sanoid.timer
+    state: started
+    enabled: true

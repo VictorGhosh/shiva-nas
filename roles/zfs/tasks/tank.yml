@@ -1,32 +1,59 @@
 ---
-- name: Create partition on hdd1
-  community.general.parted:
-    device: /dev/{{ hdd1 }}
-    label: gpt
-    number: 1
-    part_end: 100%
-    state: present
+- name: Read zfs labels on both hdds (udev cache, does not wake drives)
+  ansible.builtin.command: lsblk -no LABEL {{ item }}-part1
+  loop:
+    - "{{ hdd1 }}"
+    - "{{ hdd2 }}"
+  register: tank_labels
+  changed_when: false
+  failed_when: false
 
-- name: Create partition on hdd2
-  community.general.parted:
-    device: /dev/{{ hdd2 }}
-    label: gpt
-    part_end: 100%
-    number: 1
-    state: present
+- name: Collect hdd labels
+  ansible.builtin.set_fact:
+    tank_disk_labels: "{{ tank_labels.results | map(attribute='stdout') | map('trim') | list }}"
 
-- name: Create mirror zpool with hdds
+- name: Stop if the hdds disagree (swapped disk or half built mirror)
+  ansible.builtin.assert:
+    that: tank_disk_labels | unique | length == 1
+    fail_msg: "hdd labels differ: {{ tank_disk_labels }}. Check the disks by hand before continuing."
+    quiet: true
+
+- name: Create mirror zpool with hdds. skip if the disks already hold tank
   community.general.zpool:
     name: "{{ tank_pool }}"
+    pool_properties:
+      ashift: 12
+      cachefile: none
+      autotrim: "off"
+    filesystem_properties:
+      compression: lz4
+      atime: "off"
+      xattr: sa
+      mountpoint: none
+      canmount: "off"
     vdevs:
       - type: mirror
         disks:
-          - /dev/{{ hdd1 }}
-          - /dev/{{ hdd2 }}
+          - "{{ hdd1 }}"
+          - "{{ hdd2 }}"
+  when: tank_disk_labels[0] != tank_pool
 
-- name: Mount filesystem
+- name: Check if tank is currently imported (in-memory, does not wake drives)
+  ansible.builtin.command: zpool list -H -o name {{ tank_pool }}
+  register: tank_imported
+  changed_when: false
+  failed_when: false
+
+- name: Create datasets
   community.general.zfs:
-    name: "{{ tank_pool }}/{{ tank_fs }}"
+    name: "{{ tank_pool }}/{{ item.name }}"
     state: present
-    extra_zfs_properties:
-      mountpoint: "/mnt/{{ tank_fs }}"
+    extra_zfs_properties: "{{ item.props | default({}) }}"
+  loop: "{{ tank_datasets }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: tank_imported.rc == 0
+
+- name: Export tank after setup
+  ansible.builtin.command: zpool export {{ tank_pool }}
+  when: tank_imported.rc == 0

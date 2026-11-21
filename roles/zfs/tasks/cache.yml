@@ -1,20 +1,19 @@
 ---
 - name: Read current ssd info
   community.general.parted:
-    device: /dev/{{ ssd }}
+    device: "{{ ssd }}"
     unit: MiB
   register: ssd_info
 
-# I am assuming all other parts made from beginning
-- name: Create part with remaining end of ssd. skip if no space is left
+- name: Create zfs partition in the free space after the os partitions. skip if it exists
   community.general.parted:
-    device: /dev/{{ ssd }}
+    device: "{{ ssd }}"
     label: gpt
-    number: "{{ (ssd_info.partitions | last).num + 1 }}"
-    part_start: "{{ (ssd_info.partitions | last).end }}MiB"
+    number: "{{ ssd_part_num }}"
+    part_start: "{{ (ssd_info.partitions | selectattr('num', 'equalto', ssd_part_num - 1) | first).end }}MiB"
     part_end: 100%
     state: present
-  when: "(ssd_info.partitions | last).end != ssd_info.disk.size"
+  when: ssd_part_num not in (ssd_info.partitions | map(attribute='num') | list)
 
 - name: Check if ssd pool is imported
   ansible.builtin.command: zpool list -H -o name {{ cache_pool }}
@@ -22,8 +21,9 @@
   changed_when: false
   failed_when: false
 
+# -d limits the scan to the ssd partition. a bare `zpool import` reads every disk and wakes the hdds
 - name: Import ssd pool if it already exists. skip if its already imported
-  ansible.builtin.command: zpool import {{ cache_pool }}
+  ansible.builtin.command: zpool import -d {{ ssd }}-part{{ ssd_part_num }} {{ cache_pool }}
   register: cache_pool_import
   when: cache_pool_check.rc != 0
   changed_when: cache_pool_import.rc == 0
@@ -34,16 +34,27 @@
 - name: Create zfs pool on ssd. skip if it was already imported
   community.general.zpool:
     name: "{{ cache_pool }}"
+    pool_properties:
+      ashift: 12
+      autotrim: "on"
+    filesystem_properties:
+      compression: lz4
+      atime: "off"
+      xattr: sa
+      mountpoint: "{{ cache_mountpoint }}"
     vdevs:
       - disks:
-        - "/dev/{{ ssd }}p{{ (ssd_info.partitions | last).num }}"
+          - "{{ ssd }}-part{{ ssd_part_num }}"
   when:
     - cache_pool_check.rc != 0
     - cache_pool_import.rc | default(0) != 0
 
-- name: Mount filesystem
+# children inherit the mountpoint, so puddle/data/general ends up at /mnt/puddle/data/general
+- name: Create datasets
   community.general.zfs:
-    name: "{{ cache_pool }}/{{ cache_fs }}"
+    name: "{{ cache_pool }}/{{ item.name }}"
     state: present
-    extra_zfs_properties:
-      mountpoint: "/mnt/{{ cache_fs }}"
+    extra_zfs_properties: "{{ item.props | default({}) }}"
+  loop: "{{ cache_datasets }}"
+  loop_control:
+    label: "{{ item.name }}"
