@@ -1,0 +1,49 @@
+---
+- name: Read current ssd info
+  community.general.parted:
+    device: /dev/{{ ssd }}
+    unit: MiB
+  register: ssd_info
+
+# I am assuming all other parts made from beginning
+- name: Create part with remaining end of ssd. skip if no space is left
+  community.general.parted:
+    device: /dev/{{ ssd }}
+    label: gpt
+    number: "{{ (ssd_info.partitions | last).num + 1 }}"
+    part_start: "{{ (ssd_info.partitions | last).end }}MiB"
+    part_end: 100%
+    state: present
+  when: "(ssd_info.partitions | last).end != ssd_info.disk.size"
+
+- name: Check if ssd pool is imported
+  ansible.builtin.command: zpool list -H -o name {{ cache_pool }}
+  register: cache_pool_check
+  changed_when: false
+  failed_when: false
+
+- name: Import ssd pool if it already exists. skip if its already imported
+  ansible.builtin.command: zpool import {{ cache_pool }}
+  register: cache_pool_import
+  when: cache_pool_check.rc != 0
+  changed_when: cache_pool_import.rc == 0
+  failed_when:
+    - cache_pool_import.rc != 0
+    - "'no such pool available' not in cache_pool_import.stderr"
+
+- name: Create zfs pool on ssd. skip if it was already imported
+  community.general.zpool:
+    name: "{{ cache_pool }}"
+    vdevs:
+      - disks:
+        - "/dev/{{ ssd }}p{{ (ssd_info.partitions | last).num }}"
+  when:
+    - cache_pool_check.rc != 0
+    - cache_pool_import.rc | default(0) != 0
+
+- name: Mount filesystem
+  community.general.zfs:
+    name: "{{ cache_pool }}/{{ cache_fs }}"
+    state: present
+    extra_zfs_properties:
+      mountpoint: "/mnt/{{ cache_fs }}"

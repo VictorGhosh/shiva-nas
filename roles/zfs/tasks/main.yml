@@ -1,0 +1,9 @@
+---
+- name: Install required software
+  ansible.builtin.import_tasks: packages.yml
+
+- name: Setup cache filesystem
+  ansible.builtin.import_tasks: cache.yml
+
+- name: Setup tank filesystem
+  ansible.builtin.import_tasks: tank.yml

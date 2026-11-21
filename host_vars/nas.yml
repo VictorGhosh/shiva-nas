@@ -3,8 +3,8 @@ ssd: nvme0n1
 hdd1: sda
 hdd2: sdb
 
-ssd_pool: puddle
-hdd_pool: tank
+cache_pool: puddle
+tank_pool: tank
 
-ssd_fs: puddle
-hdd_fs: tank
+cache_fs: puddle
+tank_fs: tank

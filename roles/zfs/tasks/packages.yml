@@ -1,0 +1,21 @@
+---
+- name: Enable Debian contrib repository for zfsutils
+  ansible.builtin.deb822_repository:
+    name: debian-contrib
+    types: deb
+    uris: http://deb.debian.org/debian
+    suites: "{{ ansible_facts['distribution_release'] }}"
+    components:
+      - contrib
+    signed_by: /usr/share/keyrings/debian-archive-keyring.gpg
+    state: present
+
+- name: install zfsutils and parted
+  ansible.builtin.apt:
+    name:
+      - linux-headers-amd64
+      - zfs-dkms
+      - zfsutils-linux
+      - parted
+    state: present
+    update_cache: true

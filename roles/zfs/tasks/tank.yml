@@ -1,0 +1,32 @@
+---
+- name: Create partition on hdd1
+  community.general.parted:
+    device: /dev/{{ hdd1 }}
+    label: gpt
+    number: 1
+    part_end: 100%
+    state: present
+
+- name: Create partition on hdd2
+  community.general.parted:
+    device: /dev/{{ hdd2 }}
+    label: gpt
+    part_end: 100%
+    number: 1
+    state: present
+
+- name: Create mirror zpool with hdds
+  community.general.zpool:
+    name: "{{ tank_pool }}"
+    vdevs:
+      - type: mirror
+        disks:
+          - /dev/{{ hdd1 }}
+          - /dev/{{ hdd2 }}
+
+- name: Mount filesystem
+  community.general.zfs:
+    name: "{{ tank_pool }}/{{ tank_fs }}"
+    state: present
+    extra_zfs_properties:
+      mountpoint: "/mnt/{{ tank_fs }}"
