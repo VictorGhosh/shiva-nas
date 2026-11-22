@@ -60,7 +60,10 @@
     mode: '0750'
   loop: "{{ cache_datasets | selectattr('app', 'defined') }}"
 
-- name: Deploy compose stacks (only grafana for now)
+- name: Handle special setup for some docker containers
+  ansible.builtin.import_tasks: special.yml
+
+- name: Deploy compose stacks
   community.docker.docker_compose_v2:
     project_src: "{{ app_paths[item] }}"
-  loop: [grafana]
+  loop: "{{ app_paths.keys() }}"

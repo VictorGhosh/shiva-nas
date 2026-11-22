@@ -4,9 +4,8 @@
   become: true
 
   roles:
-    #- base
-    - zfs
-    - sanoid
-    - syncoid
+    #- zfs
+    #- sanoid
+    #- syncoid
     - docker
     - cleanup

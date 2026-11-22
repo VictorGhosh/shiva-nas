@@ -1,0 +1,12 @@
+---
+- name: Create prometheus config dir
+  ansible.builtin.file:
+    path: "{{ app_paths.prometheus }}/etc"
+    state: directory
+    mode: '0755'
+
+- name: Copy prometheus config
+  ansible.builtin.copy:
+    src: prometheus.yml
+    dest: "{{ app_paths.prometheus }}/etc/prometheus.yml"
+    mode: '0644'
