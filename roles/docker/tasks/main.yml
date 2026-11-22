@@ -1,0 +1,3 @@
+---
+- name: Install ansible from offical repo
+  ansible.builtin.import_tasks: install.yml
