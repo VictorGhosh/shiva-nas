@@ -12,6 +12,12 @@
     group: root
     mode: '0755'
 
+- name: Link sanoid defaults into the config dir (sanoid refuses to run without it)
+  ansible.builtin.file:
+    src: /usr/share/sanoid/sanoid.defaults.conf
+    dest: /etc/sanoid/sanoid.defaults.conf
+    state: link
+
 - name: Copy sanoid.conf from template
   ansible.builtin.template: 
     src: sanoid.conf.j2

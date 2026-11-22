@@ -1,0 +1,11 @@
+# MANAGED VIA ANSIBLE
+[Unit]
+Description=Weekly tank sync, snapshots, scrub and smart
+Requires=zfs.target
+After=zfs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/tank-maintenance
+# scrub + smart long tests can take hours
+TimeoutStartSec=infinity

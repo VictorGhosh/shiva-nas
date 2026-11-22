@@ -1,0 +1,13 @@
+---
+backup_source: "{{ cache_pool }}/data"
+backup_target: "{{ tank_pool }}/backups/{{ cache_pool }}"
+
+# systemd OnCalendar format
+maintenance_schedule: "Sun 09:00"
+
+scrub_every_days: 30
+smart_every_days: 30
+
+# leave empty to skip
+krishna_backup_src: ""
+krishna_backup_dest: "{{ cache_mountpoint }}/data/backups/krishna/"

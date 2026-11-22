@@ -1,0 +1,15 @@
+#!/bin/bash
+# MANAGED VIA ANSIBLE
+# Import tank. This spins the hdds up and mounts vault at /mnt/tank/vault.
+# Run tank-close when you are done.
+set -euo pipefail
+
+POOL={{ tank_pool }}
+
+if zpool list -H "$POOL" &>/dev/null; then
+  echo "$POOL is already open"
+  exit 0
+fi
+
+zpool import -d /dev/disk/by-id "$POOL"
+echo "$POOL open"

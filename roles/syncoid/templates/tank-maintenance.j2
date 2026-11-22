@@ -1,0 +1,116 @@
+#!/bin/bash
+# MANAGED VIA ANSIBLE
+# Weekly, from tank-maintenance.timer. The only scheduled thing that wakes the hdds.
+#   open tank -> pull krishna -> syncoid puddle to tank -> sanoid on tank
+#   -> scrub / smart if due -> health check -> close tank
+# Any failure stops the run, tank still gets closed, and the unit is marked failed.
+set -euo pipefail
+
+POOL={{ tank_pool }}
+HDDS=({{ hdd1 }} {{ hdd2 }})
+SOURCE={{ backup_source }}
+TARGET={{ backup_target }}
+STATE=/var/lib/tank-maintenance
+SCRUB_EVERY_DAYS={{ scrub_every_days }}
+SMART_EVERY_DAYS={{ smart_every_days }}
+KRISHNA_SRC="{{ krishna_backup_src }}"
+KRISHNA_DEST="{{ krishna_backup_dest }}"
+
+# lock so two runs can't overlap. tank-close checks this too
+exec 9>/run/tank-maintenance.lock
+flock -n 9 || { echo "already running"; exit 1; }
+
+# runs on every exit, success or failure
+cleanup() {
+  local rc=$?
+  exec 9>&-                      # release the lock so tank-close will run
+  /usr/local/sbin/tank-close || rc=1
+  exit "$rc"
+}
+trap cleanup EXIT
+
+# true if the stamp file is missing or older than N days
+due() {
+  [[ ! -e "$STATE/$1" ]] || [[ -n $(find "$STATE/$1" -mtime +"$2") ]]
+}
+
+warnings=0
+mkdir -p "$STATE"
+
+echo "== opening $POOL"
+/usr/local/sbin/tank-open
+
+# a krishna failure shouldn't stop this box's own backup, so it only fails the run at the end
+if [[ -n "$KRISHNA_SRC" ]]; then
+  echo "== pulling krishna backups"
+  mkdir -p "$KRISHNA_DEST"
+  if ! rsync -a --delete --backup --backup-dir="${KRISHNA_DEST}archive/" --exclude=/archive \
+      -e "ssh -i /root/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new" \
+      "$KRISHNA_SRC" "$KRISHNA_DEST"; then
+    echo "WARNING: krishna pull failed, continuing"
+    warnings=1
+  fi
+fi
+
+# u: don't mount, x mountpoint: ignore puddle's mountpoints, readonly: nothing edits the backup
+echo "== syncing $SOURCE -> $TARGET"
+syncoid --recursive \
+  --recvoptions="u x mountpoint o canmount=noauto o readonly=on" \
+  "$SOURCE" "$TARGET"
+
+echo "== tank snapshots and pruning"
+mkdir -p /run/sanoid-tank
+sanoid --configdir=/etc/sanoid/tank --cache-dir=/var/cache/sanoid-tank \
+  --run-dir=/run/sanoid-tank --force-update \
+  --take-snapshots --prune-snapshots --verbose
+
+# scrub and smart run at the same time, total time is roughly the longer of the two
+scrub=false
+smart=false
+
+if due last-scrub "$SCRUB_EVERY_DAYS"; then
+  echo "== starting scrub"
+  zpool scrub "$POOL"
+  scrub=true
+fi
+
+if due last-smart "$SMART_EVERY_DAYS"; then
+  echo "== starting smart long tests"
+  for d in "${HDDS[@]}"; do
+    smartctl -t long "$d" >/dev/null || true   # smartctl exit codes are a bitmask, check output instead
+  done
+  smart=true
+fi
+
+if $scrub; then
+  zpool wait -t scrub "$POOL"
+  touch "$STATE/last-scrub"
+  echo "== scrub done"
+fi
+
+if $smart; then
+  for d in "${HDDS[@]}"; do
+    while [[ $(smartctl -c "$d" || true) == *"in progress"* ]]; do
+      sleep 600
+    done
+    # newest entry in the self test log has to be a clean pass
+    log=$(smartctl -l selftest "$d" || true)
+    if ! grep '^# 1' <<<"$log" | grep -q 'Completed without error'; then
+      echo "ERROR: smart long test failed on $d"
+      echo "$log"
+      exit 1
+    fi
+  done
+  touch "$STATE/last-smart"
+  echo "== smart done"
+fi
+
+echo "== health check"
+health=$(zpool status -x "$POOL")
+if [[ "$health" != "pool '$POOL' is healthy" ]]; then
+  zpool status -v "$POOL"
+  exit 1
+fi
+
+echo "== done (warnings: $warnings)"
+exit "$warnings"

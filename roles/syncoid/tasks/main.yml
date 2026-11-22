@@ -1,0 +1,88 @@
+---
+- name: Install tools used by the maintenance script
+  ansible.builtin.apt:
+    name:
+      - sanoid        # also provides syncoid
+      - hdparm
+      - smartmontools
+    state: present
+
+# smartd ships with smartmontools and polls every drive every 30 min, which wakes the hdds.
+# -n standby makes it skip any drive that is spun down
+- name: Stop smartd from waking spun down drives
+  ansible.builtin.copy:
+    src: smartd.conf
+    dest: /etc/smartd.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart smartd
+
+# tank gets its own sanoid config, only ever run by the maintenance script
+- name: Create tank sanoid config dir
+  ansible.builtin.file:
+    path: /etc/sanoid/tank
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Link sanoid defaults into the tank config dir (sanoid refuses to run without it)
+  ansible.builtin.file:
+    src: /usr/share/sanoid/sanoid.defaults.conf
+    dest: /etc/sanoid/tank/sanoid.defaults.conf
+    state: link
+
+- name: Copy tank sanoid.conf from template
+  ansible.builtin.template:
+    src: sanoid-tank.conf.j2
+    dest: /etc/sanoid/tank/sanoid.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Create tank sanoid cache dir
+  ansible.builtin.file:
+    path: /var/cache/sanoid-tank
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install tank scripts
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/usr/local/sbin/{{ item }}"
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - tank-open
+    - tank-close
+    - tank-maintenance
+
+- name: Install systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - tank-spindown.service
+    - tank-maintenance.service
+    - tank-maintenance.timer
+
+# spindown only runs at boot, so it is enabled but not started here
+- name: Enable boot spindown
+  ansible.builtin.systemd_service:
+    name: tank-spindown.service
+    enabled: true
+    daemon_reload: true
+
+- name: Enable maintenance timer
+  ansible.builtin.systemd_service:
+    name: tank-maintenance.timer
+    state: started
+    enabled: true
+    daemon_reload: true

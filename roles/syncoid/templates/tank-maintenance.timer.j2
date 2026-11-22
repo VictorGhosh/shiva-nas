@@ -1,0 +1,11 @@
+# MANAGED VIA ANSIBLE
+[Unit]
+Description=Run tank maintenance weekly
+
+[Timer]
+OnCalendar={{ maintenance_schedule }}
+# if the box was off at the scheduled time, run at next boot
+Persistent=true
+
+[Install]
+WantedBy=timers.target

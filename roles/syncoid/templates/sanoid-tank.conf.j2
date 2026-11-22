@@ -1,0 +1,37 @@
+###
+# MANAGED VIA ANSIBLE
+# /etc/sanoid/tank/sanoid.conf
+# only run by tank-maintenance while tank is imported. never by sanoid.timer
+###
+
+# backups arrive from puddle via syncoid. tank only prunes them.
+# tank can only keep snapshot types puddle takes (puddle has yearly = 0, so yearly here would keep nothing)
+[{{ backup_target }}]
+        use_template = backup
+        recursive = yes
+
+[{{ tank_pool }}/vault]
+        use_template = vault
+
+#############################
+# templates below this line #
+#############################
+[template_backup]
+        frequently = 0
+        hourly = 0
+        daily = 0
+        weekly = 4
+        monthly = 6
+        yearly = 0
+        autosnap = no
+        autoprune = yes
+
+[template_vault]
+        frequently = 0
+        hourly = 0
+        daily = 0
+        weekly = 4
+        monthly = 6
+        yearly = 1
+        autosnap = yes
+        autoprune = yes

@@ -4,5 +4,6 @@
   become: true
 
   roles:
-    #- zfs
+    - zfs
     - sanoid
+    - syncoid

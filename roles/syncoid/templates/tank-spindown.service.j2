@@ -1,0 +1,14 @@
+# MANAGED VIA ANSIBLE
+# the hdds spin up whenever the box powers on. tank is never imported at boot,
+# so spin them straight back down
+[Unit]
+Description=Spin down tank hdds at boot
+After=local-fs.target zfs.target
+Before=tank-maintenance.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/tank-close
+
+[Install]
+WantedBy=multi-user.target

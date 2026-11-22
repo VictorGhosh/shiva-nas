@@ -1,0 +1,26 @@
+#!/bin/bash
+# MANAGED VIA ANSIBLE
+# Export tank (if it is imported) and spin the hdds down.
+# This is the only thing that spins the drives down. Also runs at boot via tank-spindown.service
+set -uo pipefail
+
+POOL={{ tank_pool }}
+HDDS=({{ hdd1 }} {{ hdd2 }})
+
+# don't pull the pool out from under a running maintenance
+if ! flock -n /run/tank-maintenance.lock true; then
+  echo "tank-maintenance is running, not closing"
+  exit 1
+fi
+
+if zpool list -H "$POOL" &>/dev/null; then
+  if ! zpool export "$POOL"; then
+    echo "ERROR: could not export $POOL. Something is still using it (a shell in /mnt/tank/vault?)"
+    exit 1
+  fi
+fi
+
+for d in "${HDDS[@]}"; do
+  hdparm -y "$d" >/dev/null
+done
+echo "$POOL closed, drives spun down"
