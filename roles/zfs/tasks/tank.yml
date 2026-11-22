@@ -18,7 +18,7 @@
     fail_msg: "hdd labels differ: {{ tank_disk_labels }}. Check the disks by hand before continuing."
     quiet: true
 
-- name: Create mirror zpool with hdds. skip if the disks already hold tank
+- name: Create mirror zpool with hdds (one time only, run with -e tank_create=true)
   community.general.zpool:
     name: "{{ tank_pool }}"
     pool_properties:
@@ -36,7 +36,7 @@
         disks:
           - "{{ hdd1 }}"
           - "{{ hdd2 }}"
-  when: tank_disk_labels[0] != tank_pool
+  when: tank_create | default(false) | bool
 
 - name: Check if tank is currently imported (in-memory, does not wake drives)
   ansible.builtin.command: zpool list -H -o name {{ tank_pool }}
