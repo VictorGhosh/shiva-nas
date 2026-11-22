@@ -7,6 +7,7 @@
   register: tank_labels
   changed_when: false
   failed_when: false
+  check_mode: false
 
 - name: Collect hdd labels
   ansible.builtin.set_fact:
@@ -43,6 +44,7 @@
   register: tank_imported
   changed_when: false
   failed_when: false
+  check_mode: false
 
 - name: Create datasets
   community.general.zfs:
