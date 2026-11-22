@@ -8,6 +8,7 @@ maintenance_schedule: "Sun 09:00"
 scrub_every_days: 30
 smart_every_days: 30
 
+# TODO: Before enabling remove StrictHostKeyChecking=accept-new (tank-maintenance.j2) and move to ansible.builtin.known_hosts
 # leave empty to skip
 krishna_backup_src: ""
 krishna_backup_dest: "{{ cache_mountpoint }}/data/backups/krishna/"

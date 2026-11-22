@@ -5,10 +5,12 @@
 
 services:
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.2
     container_name: grafana
     restart: unless-stopped
     user: "{{ app_uid }}:{{ app_uid }}"
+    security_opt: [no-new-privileges:true]
+    cap_drop: [All]
     networks: [appnet]
     ports:
       - "192.168.60.100:3000:3000"

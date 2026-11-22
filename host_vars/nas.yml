@@ -22,6 +22,9 @@ cache_datasets:
 
   - name: data/files
   - name: data/backups
+    setuid: "off"
+    devices: "off"
+    exec: "off"
 
   - name: nobackup
   - name: nobackup/appdata

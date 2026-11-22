@@ -5,10 +5,12 @@
 
 services:
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3
     container_name: prometheus
     restart: unless-stopped
     user: "{{ app_uid }}:{{ app_uid }}"
+    security_opt: [no-new-privileges:true]
+    cap_drop: [All] 
     networks: [appnet]
     volumes:
     - {{ app_paths.prometheus }}/etc/prometheus.yml:/etc/prometheus/prometheus.yml
