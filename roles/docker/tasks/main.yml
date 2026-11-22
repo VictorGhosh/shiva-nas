@@ -1,3 +1,66 @@
 ---
-- name: Install ansible from offical repo
-  ansible.builtin.import_tasks: install.yml
+- name: Install dependencies
+  ansible.builtin.package:
+    name:
+      - curl
+      - ca-certificates
+      - python3-requests
+    state: present
+
+- name: Add docker repo to apt src
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/debian
+    components: stable
+    suites: "{{ ansible_facts['distribution_release'] }}"
+    architectures: amd64
+    signed_by: https://download.docker.com/linux/debian/gpg
+    state: present
+
+- name: Update apt cache with docker repo
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Install docker and docker compose
+  ansible.builtin.package:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+
+- name: Start and enable docker service
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Create docker appnet
+  community.docker.docker_network:
+    name: appnet
+
+- name: Copy docker compose templates
+  ansible.builtin.template:
+    src: "{{ item }}-compose.yml.j2"
+    dest: "{{ app_paths[item] }}/compose.yml"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ app_paths.keys() }}"
+
+- name: Create app data dirs
+  ansible.builtin.file:
+    path: "{{ cache_mountpoint }}/{{ item.name }}/data"
+    state: directory
+    owner: "{{ item.uid | default(app_uid) }}"
+    group: "{{ item.uid | default(app_uid) }}"
+    mode: '0750'
+  loop: "{{ cache_datasets | selectattr('app', 'defined') }}"
+
+- name: Deploy compose stacks (only grafana for now)
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_paths[item] }}"
+  loop: [grafana]

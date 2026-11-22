@@ -1,0 +1,23 @@
+---
+###
+# MANAGED VIA ANSIBLE
+###
+
+services:
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+    user: "{{ app_uid }}:{{ app_uid }}"
+    networks: [appnet]
+    ports:
+      - "192.168.60.100:3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=changeme
+    volumes:
+      - {{ app_paths.grafana }}/data:/var/lib/grafana
+
+networks:
+  appnet:
+    external: true

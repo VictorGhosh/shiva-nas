@@ -13,13 +13,22 @@ cache_pool: puddle
 cache_mountpoint: /mnt/puddle
 
 # parents must come before children. data/ is sent to tank weekly, nobackup/ never is
+# Docker compose files are moved based on the tags here and uid sets their appdata path ownership
 cache_datasets:
   - name: data
   - name: data/appdata
+  - name: data/appdata/grafana
+    app: grafana
+
   - name: data/files
   - name: data/backups
+
   - name: nobackup
-  - name: nobackup/prometheus
+  - name: nobackup/appdata
+  - name: nobackup/appdata/prometheus
+    app: prometheus
+
+app_uid: 2000
 
 # Tank
 tank_pool: tank
@@ -35,5 +44,13 @@ tank_datasets:
       mountpoint: /mnt/tank/vault
 
 # Snapshots
+# TODO: make these tags like the appdata locations
 working_dir: data/files
 appdata_dir: data/appdata
+
+# group/host var
+app_paths: >-
+  {{ dict(cache_datasets | selectattr('app', 'defined')
+        | map(attribute='app')
+        | zip(cache_datasets | selectattr('app', 'defined')
+              | map(attribute='name') | map('regex_replace', '^', cache_mountpoint ~ '/'))) }}

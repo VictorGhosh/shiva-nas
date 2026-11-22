@@ -1,0 +1,19 @@
+---
+###
+# MANAGED VIA ANSIBLE
+###
+
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    restart: unless-stopped
+    user: "{{ app_uid }}:{{ app_uid }}"
+    networks: [appnet]
+    volumes:
+    - {{ app_paths.prometheus }}/etc/prometheus.yml:/etc/prometheus/prometheus.yml
+    - {{ app_paths.prometheus }}/data:/prometheus
+
+networks: 
+  appnet:
+    external: true
