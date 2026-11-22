@@ -17,13 +17,14 @@ scrape_configs:
         labels:
           instance: shiva
 
+# No more federation now reading krishna pom directly
   # krishna has hanuman stats
-  - job_name: federate-krishna
-    scrape_interval: 15s
-    honor_labels: true
-    metrics_path: /federate
-    params:
-      'match[]':
-        - '{job=~".+"}'
-    static_configs:
-      - targets: ['krishna.lan:9090']
+#  - job_name: federate-krishna
+#    scrape_interval: 15s
+#    honor_labels: true
+#    metrics_path: /federate
+#    params:
+#      'match[]':
+#        - '{job=~".+"}'
+#    static_configs:
+#      - targets: ['krishna.lan:9090']
