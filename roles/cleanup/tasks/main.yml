@@ -1,0 +1,14 @@
+---
+- name: List actual cache datasets
+  ansible.builtin.command: zfs list -H -o name -r {{ cache_pool }}
+  register: cache_actual
+  changed_when: false
+
+- name: Warn about undeclared datasets
+  ansible.builtin.debug:
+    msg: "Not in cache_datasets: {{ undeclared }}"
+  vars:
+    undeclared: >-
+      {{ cache_actual.stdout_lines[1:]
+        | difference(cache_datasets | map(attribute='name') | map('regex_replace', '^', cache_pool ~ '/')) }}
+  when: undeclared | length > 0
