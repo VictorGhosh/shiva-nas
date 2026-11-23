@@ -44,7 +44,7 @@
 
 - name: Copy docker compose templates
   ansible.builtin.template:
-    src: "{{ item }}-compose.yml"
+    src: "compose/{{ item }}-compose.yml"
     dest: "{{ app_paths[item] }}/compose.yml"
     owner: root
     group: root
