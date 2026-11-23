@@ -67,4 +67,3 @@
   community.docker.docker_compose_v2:
     project_src: "{{ app_paths[item] }}"
   loop: "{{ app_paths.keys() }}"
-  when: item != 'vaultwarden'

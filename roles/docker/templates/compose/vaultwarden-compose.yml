@@ -12,7 +12,7 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     environment:
-      DOMAIN: "https://vaultwarden.lan"
+      DOMAIN: "https://vaultwarden.{{ lab_domain }}"
       SIGNUPS_ALLOWED: "true" #FIXME: This should be false after setup
       INVITATIONS_ALLOWED: "true"
       SHOW_PASSWORD_HINT: "false"
