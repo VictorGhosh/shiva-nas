@@ -1,4 +1,13 @@
 ---
+# Nginx
+- name: Copy nginx config
+  ansible.builtin.copy:
+    src: nginx-default.conf
+    dest: "{{ app_paths.nginx }}/default.conf"
+    mode: '0644'
+  notify: Restart nginx
+
+# Prometheus
 - name: Create prometheus config dir
   ansible.builtin.file:
     path: "{{ app_paths.prometheus }}/etc"

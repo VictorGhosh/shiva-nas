@@ -1,4 +1,6 @@
---- 
+---
+lan_ip: 192.168.60.100
+
 # Drives
 # eui id comes from the drive itself and is the most stable name for nvme
 ssd: /dev/disk/by-id/nvme-eui.00000000000000018ce38e05004bf155
@@ -19,6 +21,8 @@ cache_datasets:
   - name: data/appdata
   - name: data/appdata/grafana
     app: grafana
+  - name: data/appdata/nginx
+    app: nginx
 
   - name: data/files
   - name: data/backups

@@ -10,7 +10,7 @@ services:
     restart: unless-stopped
     user: "{{ app_uid }}:{{ app_uid }}"
     security_opt: [no-new-privileges:true]
-    cap_drop: [All] 
+    cap_drop: [ALL] 
     networks: [appnet]
     volumes:
     - {{ app_paths.prometheus }}/etc/prometheus.yml:/etc/prometheus/prometheus.yml

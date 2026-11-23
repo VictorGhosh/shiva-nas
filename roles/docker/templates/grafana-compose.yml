@@ -10,13 +10,12 @@ services:
     restart: unless-stopped
     user: "{{ app_uid }}:{{ app_uid }}"
     security_opt: [no-new-privileges:true]
-    cap_drop: [All]
+    cap_drop: [ALL]
     networks: [appnet]
-    ports:
-      - "192.168.60.100:3000:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=changeme
+      - GF_SERVER_ROOT_URL=http://grafana.lan/
     volumes:
       - {{ app_paths.grafana }}/data:/var/lib/grafana
 
