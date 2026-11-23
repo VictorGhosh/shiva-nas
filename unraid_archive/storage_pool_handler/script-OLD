@@ -86,7 +86,7 @@ fi
 # pull other backup
 # krishna /home/shiva-backups-agent/.ssh/authorized_keys has the following ot only allow one command. In the future move to
 # rrsync but its annoying to install on unraid
-# no-port-forwarding,no-X11-forwarding,no-pty,command="rsync --server --sender -vlogDtpre.iLsfxbCIX . /mnt/user/backups/" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKrcEHtEPr92tPXCEFR1498F3xf6D8fvhYqdmg1vGuMM shiva
+# no-port-forwarding,no-X11-forwarding,no-pty,command="rsync --server --sender -vlogDtpre.iLsfxbCIX . /mnt/user/backups/" ssh-ed25519 <shiva root public key>
 
 log "pulling krishna backups..."
 run_logged "krish" rsync -av --delete --backup --backup-dir="/mnt/user/backups/krishna_appdata/archive/" --exclude="/archive" -e "ssh -i /root/.ssh/id_ed25519 -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no" shiva-backups-agent@krishna.lan:/mnt/user/backups/ /mnt/user/backups/krishna_appdata/
