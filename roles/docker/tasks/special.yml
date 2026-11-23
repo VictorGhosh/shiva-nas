@@ -1,7 +1,17 @@
 ---
+# Certbot
+- name: Write cloudflare creds for certbot
+  ansible.builtin.copy:
+    content: "dns_cloudflare_api_token = {{ dns_cloudflare_api_token }}\n"
+    dest: "{{ app_paths.certbot }}/cloudflare.ini"
+    owner: "{{ app_uid }}"
+    group: "{{ app_uid }}"
+    mode: '0400'
+  no_log: true
+
 # Nginx
 - name: Copy nginx config
-  ansible.builtin.copy:
+  ansible.builtin.template:
     src: nginx-default.conf
     dest: "{{ app_paths.nginx }}/default.conf"
     mode: '0644'

@@ -1,0 +1,27 @@
+---
+###
+# MANAGED BY ANSIBLE
+###
+
+services:
+  certbot:
+    image: certbot/dns-cloudflare:latest # FIXME: pin a version once it works
+    container_name: certbot
+    restart: unless-stopped
+    user: "{{ app_uid }}:{{ app_uid }}"
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    entrypoint: /bin/sh -c
+    command:
+      - |
+        while true; do
+          certbot certonly --non-interactive --agree-tos \
+            --register-unsafely-without-email \
+            --config-dir /certs --work-dir /tmp --logs-dir /tmp \
+            --dns-cloudflare --dns-cloudflare-credentials /secrets/cloudflare.ini \
+            -d '*.{{ lab_domain }}' --keep-until-expiring
+          sleep 12h
+        done
+    volumes:
+      - "{{ app_paths.certbot }}/data:/certs"
+      - "{{ app_paths.certbot }}/cloudflare.ini:/secrets/cloudflare.ini:ro"

@@ -19,10 +19,15 @@ cache_mountpoint: /mnt/puddle
 cache_datasets:
   - name: data
   - name: data/appdata
+  
   - name: data/appdata/grafana
     app: grafana
   - name: data/appdata/nginx
     app: nginx
+  - name: data/appdata/certbot
+    app: certbot
+  - name: data/appdata/vaultwarden
+    app: vaultwarden
 
   - name: data/files
   - name: data/backups
@@ -32,6 +37,7 @@ cache_datasets:
 
   - name: nobackup
   - name: nobackup/appdata
+  
   - name: nobackup/appdata/prometheus
     app: prometheus
 

@@ -2,10 +2,12 @@
 - name: Configure NAS
   hosts: nas
   become: true
+  vars_files: 
+    - secrets.yml
 
   roles:
-   # - zfs
-   # - sanoid
-   # - syncoid
+    #- zfs
+    #- sanoid
+    #- syncoid
     - docker
     - cleanup

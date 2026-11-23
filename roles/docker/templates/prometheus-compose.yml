@@ -13,8 +13,8 @@ services:
     cap_drop: [ALL] 
     networks: [appnet]
     volumes:
-    - {{ app_paths.prometheus }}/etc/prometheus.yml:/etc/prometheus/prometheus.yml
-    - {{ app_paths.prometheus }}/data:/prometheus
+      - "{{ app_paths.prometheus }}/etc/prometheus.yml:/etc/prometheus/prometheus.yml"
+      - "{{ app_paths.prometheus }}/data:/prometheus"
 
 networks: 
   appnet:
