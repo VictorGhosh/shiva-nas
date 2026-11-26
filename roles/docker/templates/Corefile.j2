@@ -1,0 +1,12 @@
+# MANAGED VIA ANSIBLE
+{{ lab_domain }}:1053 {
+    hosts {
+{% for app in tailnet_apps %}
+        {{ tailscale_ip }} {{ app }}.{{ lab_domain }}
+{% endfor %}
+        fallthrough
+    }
+    # unlisted names get the normal lan answer
+    forward . /etc/resolv.conf
+    errors
+}

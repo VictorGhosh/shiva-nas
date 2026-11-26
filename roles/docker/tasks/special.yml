@@ -17,6 +17,22 @@
     mode: '0644'
   notify: Restart nginx
 
+- name: Enable non local binding so nginx does not crash waiting for tailscale
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_nonlocal_bind
+    value: '1'
+    state: present
+    sysctl_set: true
+    reload: true
+
+# CoreDNS
+- name: Copy coredns config
+  ansible.builtin.template:
+    src: Corefile.j2
+    dest: "{{ app_paths.coredns }}/Corefile"
+    mode: '0644'
+  notify: Restart coredns
+
 # Prometheus
 - name: Create prometheus config dir
   ansible.builtin.file:

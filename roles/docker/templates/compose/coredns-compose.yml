@@ -1,0 +1,24 @@
+###
+# MANAGED VIA ANSIBLE
+###
+
+services:
+  coredns:
+    image: coredns/coredns:1.12.1
+    container_name: coredns
+    restart: unless-stopped
+    user: "{{ app_uid }}:{{ app_uid }}"
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE] # binary has this file cap, won't exec without it
+    command: ["-conf", "/etc/coredns/Corefile"]
+    networks: [appnet]
+    ports:
+      - "{{ tailscale_ip }}:53:1053/udp"
+      - "{{ tailscale_ip }}:53:1053/tcp"
+    volumes:
+      - "{{ app_paths.coredns }}/Corefile:/etc/coredns/Corefile:ro"
+
+networks:
+  appnet:
+    external: true

@@ -49,5 +49,11 @@
     --reset
     --authkey={{ tailscale_authkey }}
     --advertise-tags={{ tailscale_tag }}
+    --accept-dns=false
   when: tailscale_backend_state == "NeedsLogin"
   no_log: true
+
+# tailnet dns on shiva would loop coredns back to itself
+- name: Keep tailscale settings in sync
+  ansible.builtin.command: tailscale set --accept-dns=false
+  changed_when: false

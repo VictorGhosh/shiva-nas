@@ -15,6 +15,7 @@ services:
     ports:
       - "{{ lan_ip }}:80:8080" # FIXME: Do I still need this now we tls?
       - "{{ lan_ip }}:443:8443"
+      - "{{ tailscale_ip }}:443:9443"
     volumes: 
       - "{{ app_paths.nginx }}/default.conf:/etc/nginx/conf.d/default.conf"
       - "{{ app_paths.certbot }}/data:/certs:ro"
