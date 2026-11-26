@@ -46,3 +46,17 @@
     dest: "{{ app_paths.prometheus }}/etc/prometheus.yml"
     mode: '0644'
   notify: Restart prometheus
+
+# Loki
+- name: Create loki config dir
+  ansible.builtin.file:
+    path: "{{ app_paths.loki }}/etc"
+    state: directory
+    mode: '0755'
+
+- name: Copy loki config
+  ansible.builtin.copy:
+    src: loki.yml
+    dest: "{{ app_paths.loki }}/etc/loki.yml"
+    mode: '0644'
+  notify: Restart loki

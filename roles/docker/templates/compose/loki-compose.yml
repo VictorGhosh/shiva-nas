@@ -1,0 +1,21 @@
+###
+# MANAGED VIA ANSIBLE
+###
+
+services:
+  loki:
+    image: grafana/loki:3
+    container_name: loki
+    restart: unless-stopped
+    user: "{{ app_uid }}:{{ app_uid }}"
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    command: ["-config.file=/etc/loki/loki.yml"]
+    networks: [appnet]
+    volumes:
+      - "{{ app_paths.loki }}/etc/loki.yml:/etc/loki/loki.yml:ro"
+      - "{{ app_paths.loki }}/data:/loki"
+
+networks:
+  appnet:
+    external: true

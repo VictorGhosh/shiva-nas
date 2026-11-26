@@ -13,3 +13,8 @@
   community.docker.docker_compose_v2:
     project_src: "{{ app_paths.prometheus }}"
     state: restarted
+
+- name: Restart loki
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_paths.loki }}"
+    state: restarted

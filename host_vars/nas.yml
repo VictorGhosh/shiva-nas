@@ -49,6 +49,9 @@ cache_datasets:
   - name: nobackup/appdata/prometheus
     app: prometheus
 
+  - name: nobackup/appdata/loki
+    app: loki
+
 app_uid: 2000
 
 # Tank
