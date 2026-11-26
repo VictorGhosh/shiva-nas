@@ -12,6 +12,8 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL] 
     networks: [appnet]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - "{{ app_paths.prometheus }}/etc/prometheus.yml:/etc/prometheus/prometheus.yml"
       - "{{ app_paths.prometheus }}/data:/prometheus"

@@ -6,6 +6,7 @@
     - secrets.yml
 
   roles:
+    - base
     - zfs
     - sanoid
     - syncoid

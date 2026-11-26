@@ -8,3 +8,8 @@
   community.docker.docker_compose_v2:
     project_src: "{{ app_paths.coredns }}"
     state: restarted
+
+- name: Restart prometheus
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_paths.prometheus }}"
+    state: restarted

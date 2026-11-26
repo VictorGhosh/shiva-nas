@@ -45,3 +45,4 @@
     src: prometheus.yml
     dest: "{{ app_paths.prometheus }}/etc/prometheus.yml"
     mode: '0644'
+  notify: Restart prometheus
