@@ -60,10 +60,13 @@
     mode: '0750'
   loop: "{{ cache_datasets | selectattr('app', 'defined') }}"
 
-- name: Handle special setup for some docker containers
-  ansible.builtin.import_tasks: special.yml
+- name: Pre container deployment tasks
+  ansible.builtin.import_tasks: pre-deploy.yml
 
 - name: Deploy compose stacks
   community.docker.docker_compose_v2:
     project_src: "{{ app_paths[item] }}"
   loop: "{{ app_paths.keys() }}"
+
+- name: Post container deployment tasks
+  ansible.builtin.import_tasks: post-deploy.yml

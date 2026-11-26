@@ -1,0 +1,28 @@
+---
+# owner of all appdata dirs. a dataset can override it with `uid:` in cache_datasets (storage.yml)
+app_uid: 2000
+
+# app name -> appdata path, built from the datasets tagged `app:` in storage.yml
+app_paths: >-
+  {{ dict(cache_datasets | selectattr('app', 'defined')
+        | map(attribute='app')
+        | zip(cache_datasets | selectattr('app', 'defined')
+              | map(attribute='name') | map('regex_replace', '^', cache_mountpoint ~ '/'))) }}
+
+# Grafana datasources
+gf_datasources:
+  prometheus-shiva:
+    ds_type: "prometheus"
+    ds_url: "http://prometheus:9090"
+  prometheus-kubera:
+    ds_type: "prometheus"
+    ds_url: "http://kubera.lan:9092"
+  prometheus-krishna:
+    ds_type: "prometheus"
+    ds_url: "http://krishna.lan:9090"
+  loki-shiva:
+    ds_type: "loki"
+    ds_url: "http://loki:3100"
+  loki-krishna:
+    ds_type: "loki"
+    ds_url: "http://krishna.lan:3100"

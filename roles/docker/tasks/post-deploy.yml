@@ -1,0 +1,13 @@
+---
+# Grafana. items in host vars
+- name: Create data sources
+  community.grafana.grafana_datasource:
+    grafana_url: "https://grafana.{{ lab_domain }}"
+    grafana_user: "admin"
+    grafana_password: "{{ gf_admin_pass }}"
+    access: "proxy"
+    name: "{{ item.key }}"
+    ds_type: "{{ item.value.ds_type }}"
+    ds_url: "{{ item.value.ds_url }}"
+    state: present
+  loop: "{{ gf_datasources | dict2items }}"
