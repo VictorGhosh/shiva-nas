@@ -14,7 +14,7 @@ services:
     networks: [appnet]
     environment:
       - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=changeme
+      - GF_SECURITY_ADMIN_PASSWORD={{ gf_admin_pass }}
       - GF_SERVER_ROOT_URL=https://grafana.{{ lab_domain }}/
     volumes:
       - {{ app_paths.grafana }}/data:/var/lib/grafana
