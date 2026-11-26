@@ -6,8 +6,9 @@
     - secrets.yml
 
   roles:
-    - zfs
-    - sanoid
-    - syncoid
+    #- zfs
+    #- sanoid
+    #- syncoid
+    - tailscale
     - docker
     - cleanup
