@@ -11,5 +11,12 @@ if zpool list -H "$POOL" &>/dev/null; then
   exit 0
 fi
 
-zpool import -d /dev/disk/by-id "$POOL"
+# -l loads the key from keylocation so the encrypted datasets can mount
+zpool import -l -d /dev/disk/by-id "$POOL"
+
+# if the key didn't load the pool is still imported, just locked. treat that as a failure
+if [[ $(zfs get -H -o value keystatus "$POOL") == "unavailable" ]]; then
+  echo "ERROR: $POOL imported but its key is not loaded"
+  exit 1
+fi
 echo "$POOL open"

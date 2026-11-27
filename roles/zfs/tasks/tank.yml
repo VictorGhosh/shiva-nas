@@ -1,4 +1,21 @@
 ---
+- name: Create dir for zfs pool key
+  ansible.builtin.file:
+    path: /etc/zfs/keys
+    owner: root
+    group: root
+    mode: '0700'
+    state: directory
+
+- name: Copy zfs tank pool key
+  ansible.builtin.copy:
+    content: "{{ tank_key }}"
+    dest: /etc/zfs/keys/tank.key
+    owner: root
+    group: root
+    mode: '0400'
+  no_log: true
+
 - name: Read zfs labels on both hdds (udev cache, does not wake drives)
   ansible.builtin.command: lsblk -no LABEL {{ item }}-part1
   loop:
@@ -27,6 +44,9 @@
       cachefile: none
       autotrim: "off"
     filesystem_properties:
+      encryption: "on"
+      keyformat: hex
+      keylocation: file:///etc/zfs/keys/tank.key
       compression: lz4
       atime: "off"
       xattr: sa
@@ -45,6 +65,20 @@
   changed_when: false
   failed_when: false
   check_mode: false
+
+- name: Check tank key status
+  ansible.builtin.command: zfs get -H -o value keystatus {{ tank_pool }}
+  register: tank_keystatus
+  changed_when: false
+  check_mode: false
+  when: tank_imported.rc == 0
+
+# a plain `zpool import` leaves the key unloaded, and datasets can't be created under a locked pool
+- name: Load tank key
+  ansible.builtin.command: zfs load-key {{ tank_pool }}
+  when:
+    - tank_imported.rc == 0
+    - tank_keystatus.stdout == 'unavailable'
 
 - name: Create datasets
   community.general.zfs:
