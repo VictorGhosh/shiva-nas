@@ -6,10 +6,10 @@
     - secrets.yml
 
   roles:
-    #- base
-    #- zfs
-    #- sanoid
-    #- syncoid
-    #- tailscale
+    - base
+    - zfs
+    - sanoid
+    - syncoid
+    - tailscale
     - docker
     - cleanup
