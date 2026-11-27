@@ -9,6 +9,7 @@
     name: "{{ item.key }}"
     ds_type: "{{ item.value.ds_type }}"
     ds_url: "{{ item.value.ds_url }}"
+    is_default: "{{ item.value.is_default | default(false) }}"
     state: present
   loop: "{{ gf_datasources | dict2items }}"
 

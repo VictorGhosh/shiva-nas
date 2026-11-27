@@ -14,6 +14,7 @@ gf_datasources:
   prometheus-shiva:
     ds_type: "prometheus"
     ds_url: "http://prometheus:9090"
+    is_default: true
   prometheus-kubera:
     ds_type: "prometheus"
     ds_url: "http://kubera.lan:9092"
