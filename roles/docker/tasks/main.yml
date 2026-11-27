@@ -32,6 +32,23 @@
       - docker-compose-plugin
     state: present
 
+#NOTE: Next two tasks force docker to wait for zfs mounrs after reboots
+- name: Create docker.system.d dir
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    owner: root
+    group: root
+    mode: '0755'
+    state: directory
+
+- name: Copy wait-for-zfs.conf file
+  ansible.builtin.copy:
+    src: wait-for-zfs.conf
+    dest: /etc/systemd/system/docker.service.d/wait-for-zfs.conf
+    owner: root
+    group: root
+    mode: '0644'
+
 - name: Start and enable docker service
   ansible.builtin.service:
     name: docker
