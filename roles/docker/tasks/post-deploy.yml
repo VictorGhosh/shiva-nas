@@ -11,3 +11,36 @@
     ds_url: "{{ item.value.ds_url }}"
     state: present
   loop: "{{ gf_datasources | dict2items }}"
+
+- name: Create dashboards dir
+  ansible.builtin.file:
+    path: "{{ app_paths.grafana }}/dashboards"
+    state: directory
+    mode: '0700'
+  when: gf_dashboards | selectattr('source', 'equalto', 'file') | list | length > 0
+
+- name: Copy local dashboards
+  ansible.builtin.copy:
+    src: "dashboards/{{ item.name }}.json"
+    dest: "{{ app_paths.grafana }}/dashboards/{{ item.name }}.json"
+    mode: '0600'
+  loop: "{{ gf_dashboards | selectattr('source', 'equalto', 'file') }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Import dashboards
+  community.grafana.grafana_dashboard:
+    grafana_url: "https://grafana.{{ lab_domain }}"
+    grafana_user: "admin"
+    grafana_password: "{{ gf_admin_pass }}"
+    dashboard_id: "{{ item.id | default(omit) }}"
+    dashboard_revision: "{{ item.revision | default(omit) }}"
+    path: >-
+      {{ item.url if item.source == 'url'
+         else app_paths.grafana ~ '/dashboards/' ~ item.name ~ '.json' if item.source == 'file'
+         else omit }}
+    overwrite: true
+    state: present
+  loop: "{{ gf_dashboards }}"
+  loop_control:
+    label: "{{ item.name }}"

@@ -26,3 +26,19 @@ gf_datasources:
   loki-krishna:
     ds_type: "loki"
     ds_url: "http://krishna.lan:3100"
+
+# Grafana dashboards. source picks how each one is fetched:
+#   grafana_com  id + revision from grafana.com (pin the revision)
+#   url          raw json url, pin it to a commit sha not a branch
+gf_dashboards:
+  - name: node-exporter-full
+    source: grafana_com
+    id: 1860
+    revision: 46
+
+  - name: remote-tunner
+    source: url
+    url: https://raw.githubusercontent.com/VictorGhosh/remote-tunerr/refs/heads/main/grafana/remote-tunerr-classic.json
+
+  - name: polybot-paper-trading
+    source: file
