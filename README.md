@@ -2,12 +2,15 @@
 
 ## Notes
 ### Encryption
-Full root disk encryption would be a lot more complicated then I want to deal with right now and encryption on puddle pool would be kind of pointless without it as the key would have to be on the same drive and not particualy secret. So only tank is encrypted right now.
+Full root disk encryption would be a lot more complicated then I want to deal with right now and encryption on puddle pool would be kind of pointless without it as the key would have to be on the same drive and not particularly secret. So only tank is encrypted right now.
 
-## Usage
-For my memory, these are the usages and DR steps I have tested.
+## Disaster Recovery
+For my own memory, these are the tested/panned DR steps.
 
-### Restore SSD from most recent backup
+### Dead HDD: Drives are in zpool mirror (raid 0)
+I have not tested this one but should be simple to use `zpool replace`
+
+### Dead SSD: Restore from most recent tank backup
 For if the ssd is wiped, replaced, or destroyed
 '''
 # Good practice
@@ -21,8 +24,8 @@ zfs list -r puddle/data
 # Run the main playbook to setup and start containers etc.
 ansible-playbook site.yml
 '''
-### Clone snapshot
-Really just for if a single file is needed
+
+### Single bad file: Clone snapshot
 '''
 # Spin up and mount tank pool and datasets
 tank-open
@@ -39,8 +42,7 @@ rmdir /mnt/restore
 tank-close
 '''
 
-### Restore data set from backups
-Restore full dataset
+### Full bad dataset: Restore dataset from backups
 '''
 # Spin up tank
 tank-open
