@@ -1,9 +1,16 @@
 ---
+# packages.yml, cache-pool.yml and tank-key.yml are also used by recover.yml
 - name: Install required software
   ansible.builtin.import_tasks: packages.yml
 
-- name: Setup cache filesystem
-  ansible.builtin.import_tasks: cache.yml
+- name: Setup cache pool
+  ansible.builtin.import_tasks: cache-pool.yml
+
+- name: Setup cache datasets
+  ansible.builtin.import_tasks: cache-datasets.yml
+
+- name: Write tank key
+  ansible.builtin.import_tasks: tank-key.yml
 
 - name: Setup tank filesystem
   ansible.builtin.import_tasks: tank.yml

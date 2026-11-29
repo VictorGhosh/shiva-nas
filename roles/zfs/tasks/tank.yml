@@ -1,21 +1,5 @@
 ---
-- name: Create dir for zfs pool key
-  ansible.builtin.file:
-    path: /etc/zfs/keys
-    owner: root
-    group: root
-    mode: '0700'
-    state: directory
-
-- name: Copy zfs tank pool key
-  ansible.builtin.copy:
-    content: "{{ tank_key }}"
-    dest: /etc/zfs/keys/tank.key
-    owner: root
-    group: root
-    mode: '0400'
-  no_log: true
-
+# the key is written by tank-key.yml, which main.yml runs right before this
 - name: Read zfs labels on both hdds (udev cache, does not wake drives)
   ansible.builtin.command: lsblk -no LABEL {{ item }}-part1
   loop:

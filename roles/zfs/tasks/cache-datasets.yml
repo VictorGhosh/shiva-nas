@@ -1,0 +1,10 @@
+---
+# children inherit the mountpoint, so puddle/data/general ends up at /mnt/puddle/data/general
+- name: Create datasets
+  community.general.zfs:
+    name: "{{ cache_pool }}/{{ item.name }}"
+    state: present
+    extra_zfs_properties: "{{ item.props | default({}) }}"
+  loop: "{{ cache_datasets }}"
+  loop_control:
+    label: "{{ item.name }}"

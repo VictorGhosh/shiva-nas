@@ -1,0 +1,87 @@
+---
+# Disaster recovery for when the ssd dies.
+# Run on a fresh os install, before site.yml:
+# It creates puddle, opens tank and restores puddle/data from the latest backup.
+# Packages, the puddle pool and the tank key come from the zfs role, so they stay in sync
+# with site.yml. Those files have a comment at the top saying recover.yml uses them.
+- name: Recover puddle from tank
+  hosts: nas
+  become: true
+  vars_files:
+    - secrets.yml
+
+  tasks:
+    # Packages
+
+    - name: Install zfs packages
+      ansible.builtin.include_role:
+        name: zfs
+        tasks_from: packages.yml
+
+    # syncoid comes with sanoid. mbuffer and pv are optional, syncoid uses them for transfers
+    - name: Install syncoid
+      ansible.builtin.apt:
+        name:
+          - sanoid
+          - mbuffer
+          - pv
+        state: present
+
+    # Puddle
+
+    - name: Create puddle (pool only, no datasets)
+      ansible.builtin.include_role:
+        name: zfs
+        tasks_from: cache-pool.yml
+
+    # Tank
+
+    - name: Write tank key
+      ansible.builtin.include_role:
+        name: zfs
+        tasks_from: tank-key.yml
+
+    - name: Check if tank is imported
+      ansible.builtin.command: zpool list -H -o name {{ tank_pool }}
+      register: tank_check
+      changed_when: false
+      failed_when: false
+
+    # same import as the tank-open script
+    - name: Import tank and load its key
+      ansible.builtin.command: zpool import -l -d /dev/disk/by-id {{ tank_pool }}
+      when: tank_check.rc != 0
+
+    - name: Stop if the tank key is not loaded
+      ansible.builtin.command: zfs get -H -o value keystatus {{ tank_pool }}
+      register: tank_keystatus
+      changed_when: false
+      failed_when: tank_keystatus.stdout != 'available'
+
+    # Restore
+
+    - name: Check if puddle/data already exists
+      ansible.builtin.command: zfs list -H -o name {{ cache_pool }}/data
+      register: data_check
+      changed_when: false
+      failed_when: false
+
+    - name: Stop if puddle/data already exists (never restore on top of an existing dataset)
+      ansible.builtin.assert:
+        that: data_check.rc != 0
+        fail_msg: "{{ cache_pool }}/data already exists. Destroy or rename it first if you really want to restore."
+        quiet: true
+
+    # --no-sync-snap: don't add a snapshot to the backup, just send the newest one already there
+    - name: Restore puddle/data from tank (this can take a while)
+      ansible.builtin.command: >
+        syncoid --recursive --no-sync-snap
+        {{ tank_pool }}/backups/{{ cache_pool }}
+        {{ cache_pool }}/data
+
+    - name: Next steps
+      ansible.builtin.debug:
+        msg:
+          - "Restore done. tank is left open."
+          - "Check it:  zfs list -r {{ cache_pool }}/data"
+          - "Then run:  ansible-playbook site.yml"

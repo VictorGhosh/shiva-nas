@@ -1,4 +1,7 @@
 ---
+# ALSO USED BY recover.yml (disaster recovery, runs on a fresh os before site.yml).
+# Before changing anything here, check that recover.yml still works:
+#   - only use host_vars, nothing set by other roles
 - name: Enable Debian contrib repository for zfsutils
   ansible.builtin.deb822_repository:
     name: debian-contrib

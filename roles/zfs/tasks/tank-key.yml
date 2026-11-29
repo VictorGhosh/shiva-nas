@@ -1,0 +1,21 @@
+---
+# ALSO USED BY recover.yml
+# Before changing anything here, check that recover.yml still works:
+# only use host_vars and secrets.yml, nothing set by other roles
+# the key path must match the keylocation tank was created with
+- name: Create dir for zfs pool key
+  ansible.builtin.file:
+    path: /etc/zfs/keys
+    owner: root
+    group: root
+    mode: '0700'
+    state: directory
+
+- name: Copy zfs tank pool key
+  ansible.builtin.copy:
+    content: "{{ tank_key }}"
+    dest: /etc/zfs/keys/tank.key
+    owner: root
+    group: root
+    mode: '0400'
+  no_log: true

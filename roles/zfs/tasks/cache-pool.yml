@@ -1,4 +1,8 @@
 ---
+# ALSO USED BY recover.yml
+# Before changing anything here, check that recover.yml still works:
+# never create datasets here. recover.yml restores puddle/data from tank and the
+# restore fails if the datasets already exist. datasets go in cache-datasets.yml
 - name: Read current ssd info
   community.general.parted:
     device: "{{ ssd }}"
@@ -48,13 +52,3 @@
   when:
     - cache_pool_check.rc != 0
     - cache_pool_import.rc | default(0) != 0
-
-# children inherit the mountpoint, so puddle/data/general ends up at /mnt/puddle/data/general
-- name: Create datasets
-  community.general.zfs:
-    name: "{{ cache_pool }}/{{ item.name }}"
-    state: present
-    extra_zfs_properties: "{{ item.props | default({}) }}"
-  loop: "{{ cache_datasets }}"
-  loop_control:
-    label: "{{ item.name }}"
