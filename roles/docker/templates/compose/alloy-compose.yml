@@ -1,0 +1,27 @@
+---
+###
+# MANAGED BY ANSIBLE
+###
+
+services:
+  alloy:
+    image: grafana/alloy:latest
+    container_name: alloy
+    restart: unless-stopped
+    user: "{{ app_uid }}:{{ app_uid }}"
+    # gids looked up in roles/docker/tasks/main.yml
+    group_add: ["{{ docker_gid }}", "{{ journal_gid }}"]
+    security_opt: [no-new-privileges]
+    cap_drop: [ALL]
+    networks: [appnet]
+    volumes:
+      - "{{ app_paths.alloy }}/config.alloy:/etc/alloy/config.alloy:ro"
+      # mount the parent, the image's /var/lib/alloy is owned by its own alloy user so 2000 can't get into it
+      - "{{ app_paths.alloy }}/data:/var/lib/alloy"
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/log/journal:/var/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+
+networks:
+  appnet:
+    external: true

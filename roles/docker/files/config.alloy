@@ -1,0 +1,52 @@
+// Discover local Docker containers
+discovery.docker "linux_containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// Extract container names for cleaner labels
+discovery.relabel "logs_integrations_docker" {
+  targets = discovery.docker.linux_containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container_name"
+  }
+}
+
+// Read logs from the discovered containers
+loki.source.docker "default" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.relabel.logs_integrations_docker.output
+  forward_to    = [loki.write.local_loki.receiver]
+}
+
+// Turn journal fields into labels. unit is the systemd service, e.g. tank-maintenance.service
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+}
+
+// Read the host's systemd journal
+loki.source.journal "system" {
+  relabel_rules = loki.relabel.journal.rules
+  labels        = { job = "journal" }
+  forward_to    = [loki.write.local_loki.receiver]
+}
+
+// Forward logs to Loki endpoint
+loki.write "local_loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+

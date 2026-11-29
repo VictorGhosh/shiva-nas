@@ -59,6 +59,17 @@
   community.docker.docker_network:
     name: appnet
 
+# alloy-compose.yml needs these, so they have to run before the templates are copied
+- name: Look up host groups
+  ansible.builtin.getent:
+    database: group
+
+# each group is [password, gid, members]
+- name: Save the docker and systemd-journal gids
+  ansible.builtin.set_fact:
+    docker_gid: "{{ ansible_facts.getent_group['docker'][1] }}"
+    journal_gid: "{{ ansible_facts.getent_group['systemd-journal'][1] }}"
+
 - name: Copy docker compose templates
   ansible.builtin.template:
     src: "compose/{{ item }}-compose.yml"

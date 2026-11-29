@@ -18,3 +18,8 @@
   community.docker.docker_compose_v2:
     project_src: "{{ app_paths.loki }}"
     state: restarted
+
+- name: Restart alloy
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_paths.alloy }}"
+    state: restarted
