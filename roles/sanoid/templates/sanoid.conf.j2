@@ -15,22 +15,23 @@
 #############################
 # templates below this line #
 #############################
+# counts are set in host_vars/nas/schedules.yml
 [template_files]
         frequently = 0
-        hourly = 36
-        daily = 30
-        weekly = 4
-        monthly = 3
-        yearly = 0
+        hourly = {{ snap_files.hourly }}
+        daily = {{ snap_files.daily }}
+        weekly = {{ snap_files.weekly }}
+        monthly = {{ snap_files.monthly }}
+        yearly = {{ snap_files.yearly }}
         autosnap = yes
         autoprune = yes
 
 [template_appdata]
         frequently = 0
-        hourly = 0
-        daily = 7
-        weekly = 3
-        monthly = 0
-        yearly = 0
+        hourly = {{ snap_appdata.hourly }}
+        daily = {{ snap_appdata.daily }}
+        weekly = {{ snap_appdata.weekly }}
+        monthly = {{ snap_appdata.monthly }}
+        yearly = {{ snap_appdata.yearly }}
         autosnap = yes
         autoprune = yes

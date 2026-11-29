@@ -2,11 +2,7 @@
 backup_source: "{{ cache_pool }}/data"
 backup_target: "{{ tank_pool }}/backups/{{ cache_pool }}"
 
-# systemd OnCalendar format
-maintenance_schedule: "Sun 09:00"
-
-scrub_every_days: 30
-smart_every_days: 30
+# maintenance, scrub and smart schedules are in host_vars/nas/schedules.yml
 
 # TODO: Before enabling remove StrictHostKeyChecking=accept-new (tank-maintenance.j2) and move to ansible.builtin.known_hosts
 # leave empty to skip

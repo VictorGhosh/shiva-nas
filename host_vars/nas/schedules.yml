@@ -1,0 +1,47 @@
+---
+# Tank maintenance
+# the weekly run is the only scheduled thing that wakes the hdds. scrub and smart tests
+# each runs on the first weekly run MORE than N days after it last ran.
+# so with a weekly run, 6 = every week, 13 = every 2 weeks, 27 = every 4 weeks.
+
+# systemd OnCalendar format
+maintenance_schedule: "Sun 09:00"
+
+scrub_every_days: 30
+smart_long_every_days: 30
+smart_short_every_days: 6
+
+# Snapshots (sanoid)
+
+# puddle/data/files
+snap_files:
+  hourly: 36
+  daily: 30
+  weekly: 4
+  monthly: 3
+  yearly: 0
+
+# puddle/data/appdata
+snap_appdata:
+  hourly: 0
+  daily: 7
+  weekly: 3
+  monthly: 1
+  yearly: 0
+
+# tank/backups/puddle. tank never takes these itself, it only prunes what syncoid sends,
+# so it can only keep kinds puddle takes
+snap_tank_backups:
+  hourly: 0
+  daily: 0
+  weekly: 4
+  monthly: 6
+  yearly: 0
+
+# tank/vault. only snapshotted while tank is open (weekly run), so hourly/daily do nothing here
+snap_tank_vault:
+  hourly: 0
+  daily: 0
+  weekly: 4
+  monthly: 6
+  yearly: 1

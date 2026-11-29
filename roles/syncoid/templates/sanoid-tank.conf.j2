@@ -16,22 +16,23 @@
 #############################
 # templates below this line #
 #############################
+# counts are set in host_vars/nas/schedules.yml
 [template_backup]
         frequently = 0
-        hourly = 0
-        daily = 0
-        weekly = 4
-        monthly = 6
-        yearly = 0
+        hourly = {{ snap_tank_backups.hourly }}
+        daily = {{ snap_tank_backups.daily }}
+        weekly = {{ snap_tank_backups.weekly }}
+        monthly = {{ snap_tank_backups.monthly }}
+        yearly = {{ snap_tank_backups.yearly }}
         autosnap = no
         autoprune = yes
 
 [template_vault]
         frequently = 0
-        hourly = 0
-        daily = 0
-        weekly = 4
-        monthly = 6
-        yearly = 1
+        hourly = {{ snap_tank_vault.hourly }}
+        daily = {{ snap_tank_vault.daily }}
+        weekly = {{ snap_tank_vault.weekly }}
+        monthly = {{ snap_tank_vault.monthly }}
+        yearly = {{ snap_tank_vault.yearly }}
         autosnap = yes
         autoprune = yes

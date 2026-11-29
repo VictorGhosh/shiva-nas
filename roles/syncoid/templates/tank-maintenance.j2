@@ -12,9 +12,12 @@ SOURCE={{ backup_source }}
 TARGET={{ backup_target }}
 STATE=/var/lib/tank-maintenance
 SCRUB_EVERY_DAYS={{ scrub_every_days }}
-SMART_EVERY_DAYS={{ smart_every_days }}
+SMART_LONG_EVERY_DAYS={{ smart_long_every_days }}
+SMART_SHORT_EVERY_DAYS={{ smart_short_every_days }}
 KRISHNA_SRC="{{ krishna_backup_src }}"
 KRISHNA_DEST="{{ krishna_backup_dest }}"
+# node exporter serves any *.prom file in here (debian package default)
+TEXTFILE_DIR=/var/lib/prometheus/node-exporter
 
 # lock so two runs can't overlap. tank-close checks this too
 exec 9>/run/tank-maintenance.lock
@@ -32,6 +35,35 @@ trap cleanup EXIT
 # true if the stamp file is missing or older than N days
 due() {
   [[ ! -e "$STATE/$1" ]] || [[ -n $(find "$STATE/$1" -mtime +"$2") ]]
+}
+
+# write stdin to a .prom file for node exporter. write to a temp name then mv,
+# so node exporter never reads a half written file (it ignores names not ending in .prom)
+write_prom() {
+  mkdir -p "$TEXTFILE_DIR"
+  cat > "$TEXTFILE_DIR/$1.tmp"
+  mv "$TEXTFILE_DIR/$1.tmp" "$TEXTFILE_DIR/$1"
+}
+
+# print smart metrics for each hdd. only call this while the drives are already spinning.
+# node exporter keeps serving the last values until the next run, so the graphs update weekly.
+# an attribute the drive doesn't report is left out instead of printing a fake value
+smart_metrics() {
+  local d disk
+  for d in "${HDDS[@]}"; do
+    disk=$(basename "$d")
+    # smartctl exit codes are a bitmask, so don't let them stop the script
+    smartctl -j -a "$d" | jq -r --arg disk "$disk" '
+      def attr(id): first(.ata_smart_attributes.table[]? | select(.id == id) | .raw.value);
+      "tank_smart_passed{disk=\"\($disk)\"} \(if .smart_status.passed then 1 else 0 end)",
+      "tank_smart_temperature_celsius{disk=\"\($disk)\"} \(.temperature.current // empty)",
+      "tank_smart_power_on_hours{disk=\"\($disk)\"} \(.power_on_time.hours // empty)",
+      "tank_smart_reallocated_sectors{disk=\"\($disk)\"} \(attr(5))",
+      "tank_smart_pending_sectors{disk=\"\($disk)\"} \(attr(197))",
+      "tank_smart_offline_uncorrectable{disk=\"\($disk)\"} \(attr(198))",
+      "tank_smart_crc_errors{disk=\"\($disk)\"} \(attr(199))"
+    ' || true
+  done
 }
 
 warnings=0
@@ -66,7 +98,8 @@ sanoid --configdir=/etc/sanoid/tank --cache-dir=/var/cache/sanoid-tank \
 
 # scrub and smart run at the same time, total time is roughly the longer of the two
 scrub=false
-smart=false
+smart=""   # which smart test runs this time: long, short, or empty for none
+smart_failed=0
 
 if due last-scrub "$SCRUB_EVERY_DAYS"; then
   echo "== starting scrub"
@@ -74,12 +107,18 @@ if due last-scrub "$SCRUB_EVERY_DAYS"; then
   scrub=true
 fi
 
-if due last-smart "$SMART_EVERY_DAYS"; then
-  echo "== starting smart long tests"
+# long covers everything short does, so never run both
+if due last-smart-long "$SMART_LONG_EVERY_DAYS"; then
+  smart=long
+elif due last-smart-short "$SMART_SHORT_EVERY_DAYS"; then
+  smart=short
+fi
+
+if [[ -n "$smart" ]]; then
+  echo "== starting smart $smart tests"
   for d in "${HDDS[@]}"; do
-    smartctl -t long "$d" >/dev/null || true   # smartctl exit codes are a bitmask, check output instead
+    smartctl -t "$smart" "$d" >/dev/null || true   # smartctl exit codes are a bitmask, check output instead
   done
-  smart=true
 fi
 
 if $scrub; then
@@ -88,28 +127,58 @@ if $scrub; then
   echo "== scrub done"
 fi
 
-if $smart; then
+if [[ -n "$smart" ]]; then
   for d in "${HDDS[@]}"; do
     while [[ $(smartctl -c "$d" || true) == *"in progress"* ]]; do
-      sleep 600
+      sleep 60
     done
     # newest entry in the self test log has to be a clean pass
     log=$(smartctl -l selftest "$d" || true)
+    # don't exit yet, the metrics below still need to be written so grafana shows the failure
     if ! grep '^# 1' <<<"$log" | grep -q 'Completed without error'; then
-      echo "ERROR: smart long test failed on $d"
+      echo "ERROR: smart $smart test failed on $d"
       echo "$log"
-      exit 1
+      smart_failed=1
     fi
   done
-  touch "$STATE/last-smart"
-  echo "== smart done"
+  if [[ $smart_failed == 0 ]]; then
+    touch "$STATE/last-smart-$smart"
+    # a long test also counts as a short one
+    if [[ "$smart" == long ]]; then
+      touch "$STATE/last-smart-short"
+    fi
+  fi
+  echo "== smart $smart done"
 fi
 
 echo "== health check"
 health=$(zpool status -x "$POOL")
-if [[ "$health" != "pool '$POOL' is healthy" ]]; then
+if [[ "$health" == "pool '$POOL' is healthy" ]]; then
+  healthy=1
+else
+  healthy=0
+fi
+
+# written before acting on the smart and health results, so failures still show up in grafana
+echo "== writing metrics for prometheus"
+{
+  smart_metrics
+  echo "tank_pool_healthy $healthy"
+  echo "tank_metrics_timestamp_seconds $(date +%s)"
+} | write_prom tank-smart.prom
+
+if [[ $smart_failed == 1 ]]; then
+  exit 1
+fi
+
+if [[ $healthy == 0 ]]; then
   zpool status -v "$POOL"
   exit 1
+fi
+
+# only on a fully clean run. alert in grafana if this gets older than a week
+if [[ $warnings == 0 ]]; then
+  echo "tank_maintenance_last_success_timestamp_seconds $(date +%s)" | write_prom tank-maintenance.prom
 fi
 
 echo "== done (warnings: $warnings)"
