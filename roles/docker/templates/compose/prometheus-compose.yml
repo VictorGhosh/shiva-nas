@@ -17,6 +17,11 @@ services:
     volumes:
       - "{{ app_paths.prometheus }}/etc/prometheus.yml:/etc/prometheus/prometheus.yml"
       - "{{ app_paths.prometheus }}/data:/prometheus"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=3y"
+      - "--storage.tsdb.retention.size=15GB"
 
 networks: 
   appnet:
