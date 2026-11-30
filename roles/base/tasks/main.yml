@@ -24,7 +24,7 @@
     state: started
     enabled: true
 
-# per process cpu and memory for grafana. node exporter only has machine wide totals
+# Prometheus process exporter
 - name: Install Prometheus process exporter
   ansible.builtin.apt:
     name: prometheus-process-exporter
@@ -64,3 +64,36 @@
     name: prometheus-process-exporter
     state: started
     enabled: true
+
+# SSH
+- name: Create root ssh dir
+  ansible.builtin.file:
+    path: /root/.ssh
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Copy ssh config file
+  ansible.builtin.copy:
+    src: ssh-conf
+    dest: /root/.ssh/config
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Copy ssh private key
+  ansible.builtin.copy:
+    content: "{{ krishna_backups_priv_key }}"
+    dest: /root/.ssh/krishna_backup
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+
+- name: Trust krishna ssh host key
+  ansible.builtin.known_hosts:
+    path: /root/.ssh/known_hosts
+    name: "[krishna.lan]:2222"
+    key: "[krishna.lan]:2222 {{ krishna_openssl_container_host_key }}"
+    state: present

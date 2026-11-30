@@ -69,7 +69,7 @@ backup_target: "{{ tank_pool }}/backups/{{ cache_pool }}"
 
 # krishna's backups are pulled here with rsync. krishna_backup_src is in secrets.yml,
 # set it to "" to skip the pull
-# TODO: Before enabling remove StrictHostKeyChecking=accept-new (tank-maintenance.j2) and move to ansible.builtin.known_hosts
+krishna_backup_src: "krishna:/backups/"
 krishna_backup_dest: "{{ cache_mountpoint }}/data/backups/krishna/"
 
 # Snapshots

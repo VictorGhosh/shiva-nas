@@ -21,12 +21,15 @@ TEXTFILE_DIR=/var/lib/prometheus/node-exporter
 
 # lock so two runs can't overlap. tank-close checks this too
 exec 9>/run/tank-maintenance.lock
-flock -n 9 || { echo "already running"; exit 1; }
+flock -n 9 || {
+  echo "already running"
+  exit 1
+}
 
 # runs on every exit, success or failure
 cleanup() {
   local rc=$?
-  exec 9>&-                      # release the lock so tank-close will run
+  exec 9>&- # release the lock so tank-close will run
   /usr/local/sbin/tank-close || rc=1
   exit "$rc"
 }
@@ -41,7 +44,7 @@ due() {
 # so node exporter never reads a half written file (it ignores names not ending in .prom)
 write_prom() {
   mkdir -p "$TEXTFILE_DIR"
-  cat > "$TEXTFILE_DIR/$1.tmp"
+  cat >"$TEXTFILE_DIR/$1.tmp"
   mv "$TEXTFILE_DIR/$1.tmp" "$TEXTFILE_DIR/$1"
 }
 
@@ -76,9 +79,10 @@ echo "== opening $POOL"
 if [[ -n "$KRISHNA_SRC" ]]; then
   echo "== pulling krishna backups"
   mkdir -p "$KRISHNA_DEST"
-  if ! rsync -a --delete --backup --backup-dir="${KRISHNA_DEST}archive/" --exclude=/archive \
-      -e "ssh -i /root/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new" \
-      "$KRISHNA_SRC" "$KRISHNA_DEST"; then
+  # exact mirror of krishna. old backups are kept by the snapshots on data/backups, not here
+  if ! rsync -a --delete \
+    -e "ssh" \
+    "$KRISHNA_SRC" "$KRISHNA_DEST"; then
     echo "WARNING: krishna pull failed, continuing"
     warnings=1
   fi
@@ -98,7 +102,7 @@ sanoid --configdir=/etc/sanoid/tank --cache-dir=/var/cache/sanoid-tank \
 
 # scrub and smart run at the same time, total time is roughly the longer of the two
 scrub=false
-smart=""   # which smart test runs this time: long, short, or empty for none
+smart="" # which smart test runs this time: long, short, or empty for none
 smart_failed=0
 
 if due last-scrub "$SCRUB_EVERY_DAYS"; then
@@ -117,7 +121,7 @@ fi
 if [[ -n "$smart" ]]; then
   echo "== starting smart $smart tests"
   for d in "${HDDS[@]}"; do
-    smartctl -t "$smart" "$d" >/dev/null || true   # smartctl exit codes are a bitmask, check output instead
+    smartctl -t "$smart" "$d" >/dev/null || true # smartctl exit codes are a bitmask, check output instead
   done
 fi
 

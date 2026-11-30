@@ -10,7 +10,9 @@
         use_template = appdata
         recursive = yes
 
-# TODO: Add backups snapshots
+[{{ cache_pool }}/data/backups]
+        use_template = backups
+        recursive = yes
 
 #############################
 # templates below this line #
@@ -33,5 +35,15 @@
         weekly = {{ snap_appdata.weekly }}
         monthly = {{ snap_appdata.monthly }}
         yearly = {{ snap_appdata.yearly }}
+        autosnap = yes
+        autoprune = yes
+
+[template_backups]
+        frequently = 0
+        hourly = {{ snap_backups.hourly }}
+        daily = {{ snap_backups.daily }}
+        weekly = {{ snap_backups.weekly }}
+        monthly = {{ snap_backups.monthly }}
+        yearly = {{ snap_backups.yearly }}
         autosnap = yes
         autoprune = yes

@@ -6,6 +6,7 @@
       - hdparm
       - smartmontools
       - jq            # reads smartctl's json output for the prometheus metrics
+      - rsync         # pulls krishna's backups
     state: present
 
 # smartd ships with smartmontools and polls every drive every 30 min, which wakes the hdds.

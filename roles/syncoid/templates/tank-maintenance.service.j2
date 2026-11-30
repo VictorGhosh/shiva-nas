@@ -7,5 +7,7 @@ After=zfs.target
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/tank-maintenance
+# services get no HOME, and mbuffer (used by syncoid) warns on every dataset without it
+Environment=HOME=/root
 # scrub + smart long tests can take hours
 TimeoutStartSec=infinity

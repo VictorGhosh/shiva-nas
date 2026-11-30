@@ -29,6 +29,16 @@ snap_appdata:
   monthly: 1
   yearly: 0
 
+# puddle/data/backups (other machines' backups, e.g. krishna). shiva mirrors krishna exactly
+# each week, so these snapshots are what keep a backup after krishna deletes it.
+# puddle only has to hold one until the weekly sync copies it, tank keeps it per snap_tank_backups
+snap_backups:
+  hourly: 0
+  daily: 0
+  weekly: 0
+  monthly: 2
+  yearly: 0
+
 # tank/backups/puddle. tank never takes these itself, it only prunes what syncoid sends,
 # so it can only keep kinds puddle takes
 snap_tank_backups:

@@ -40,7 +40,28 @@ loki.relabel "journal" {
 loki.source.journal "system" {
   relabel_rules = loki.relabel.journal.rules
   labels        = { job = "journal" }
-  forward_to    = [loki.write.local_loki.receiver]
+  forward_to    = [loki.process.journal_levels.receiver]
+}
+
+// Scripts like tank-maintenance write everything at journal priority "info", even errors,
+// so the level above is info for all of it. Fix the level from the line's text instead.
+// warning comes second so "WARNING: krishna pull failed" ends up as warning, not error
+loki.process "journal_levels" {
+  forward_to = [loki.write.local_loki.receiver]
+
+  stage.match {
+    selector = "{job=\"journal\"} |~ \"(?i)(error|failed|not found|cannot|critical)\""
+    stage.static_labels {
+      values = { level = "error" }
+    }
+  }
+
+  stage.match {
+    selector = "{job=\"journal\"} |~ \"(?i)warning\""
+    stage.static_labels {
+      values = { level = "warning" }
+    }
+  }
 }
 
 // Forward logs to Loki endpoint

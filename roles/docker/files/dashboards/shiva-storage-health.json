@@ -32,6 +32,24 @@
         "options": []
       },
       {
+        "name": "unit",
+        "label": "Jobs",
+        "type": "custom",
+        "multi": true,
+        "includeAll": true,
+        "query": "tank-maintenance.service,tank-spindown.service,zpool-metrics.service,sanoid.service,sanoid-prune.service",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "hide": 0,
+        "options": []
+      },
+      {
         "name": "loki",
         "label": "Logs datasource",
         "type": "datasource",
@@ -1989,7 +2007,7 @@
     },
     {
       "type": "logs",
-      "title": "tank-maintenance logs",
+      "title": "Errors and warnings",
       "id": 29,
       "datasource": {
         "type": "loki",
@@ -1999,9 +2017,9 @@
         "x": 0,
         "y": 50,
         "w": 24,
-        "h": 14
+        "h": 8
       },
-      "description": "Output of the weekly tank-maintenance run, from the journal via alloy.",
+      "description": "Only the error and warning lines from the jobs picked in the Jobs dropdown. Alloy sets the level from the text of each line (config.alloy). Empty is good.",
       "targets": [
         {
           "datasource": {
@@ -2009,7 +2027,7 @@
             "uid": "${loki}"
           },
           "refId": "A",
-          "expr": "{job=\"journal\", unit=\"tank-maintenance.service\"}"
+          "expr": "{job=\"journal\", unit=~\"$unit\", level=~\"error|warning\"}"
         }
       ],
       "options": {
@@ -2019,7 +2037,43 @@
         "enableLogDetails": true,
         "dedupStrategy": "none",
         "prettifyLogMessage": false,
-        "showLabels": false,
+        "showLabels": true,
+        "showCommonLabels": false
+      }
+    },
+    {
+      "type": "logs",
+      "title": "Custom job logs",
+      "id": 30,
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 58,
+        "w": 24,
+        "h": 14
+      },
+      "description": "Full output of the custom systemd jobs, from the journal via alloy. Pick jobs with the Jobs dropdown at the top.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki}"
+          },
+          "refId": "A",
+          "expr": "{job=\"journal\", unit=~\"$unit\"}"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "prettifyLogMessage": false,
+        "showLabels": true,
         "showCommonLabels": false
       }
     }

@@ -1,0 +1,9 @@
+###
+# MANAGED BY ANSIBLE
+###
+
+Host krishna
+  HostName krishna.lan
+  User backup
+  Port 2222
+  IdentityFile /root/.ssh/krishna_backup
