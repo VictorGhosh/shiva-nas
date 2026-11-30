@@ -18,6 +18,13 @@ scrape_configs:
         labels:
           instance: shiva
 
+  # per process cpu and memory (prometheus-process-exporter on the host)
+  - job_name: process
+    static_configs:
+      - targets: ["host.docker.internal:9256"]
+        labels:
+          instance: shiva
+
 # No more federation now reading krishna pom directly
   # krishna has hanuman stats
 #  - job_name: federate-krishna

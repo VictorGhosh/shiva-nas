@@ -43,3 +43,6 @@ gf_dashboards:
 
   - name: polybot-paper-trading
     source: file
+
+  - name: shiva-storage-health
+    source: file

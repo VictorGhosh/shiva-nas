@@ -1,0 +1,28 @@
+---
+# pool size/used/free for grafana. node exporter can't see this itself, df on a
+# dataset doesn't count snapshots
+- name: Install zpool-metrics script
+  ansible.builtin.copy:
+    src: zpool-metrics
+    dest: /usr/local/sbin/zpool-metrics
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install zpool-metrics systemd units
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - zpool-metrics.service
+    - zpool-metrics.timer
+
+- name: Enable zpool-metrics timer
+  ansible.builtin.systemd_service:
+    name: zpool-metrics.timer
+    enabled: true
+    state: started
+    daemon_reload: true

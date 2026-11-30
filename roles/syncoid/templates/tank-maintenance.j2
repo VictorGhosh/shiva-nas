@@ -161,9 +161,13 @@ fi
 
 # written before acting on the smart and health results, so failures still show up in grafana
 echo "== writing metrics for prometheus"
+# -p gives exact bytes instead of "1.8T"
+read -r tank_size tank_alloc < <(zpool list -Hp -o size,allocated "$POOL")
 {
   smart_metrics
   echo "tank_pool_healthy $healthy"
+  echo "tank_pool_size_bytes $tank_size"
+  echo "tank_pool_allocated_bytes $tank_alloc"
   echo "tank_metrics_timestamp_seconds $(date +%s)"
 } | write_prom tank-smart.prom
 

@@ -1,0 +1,7 @@
+# MANAGED VIA ANSIBLE
+[Unit]
+Description=Write zfs pool size metrics for node exporter
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/zpool-metrics

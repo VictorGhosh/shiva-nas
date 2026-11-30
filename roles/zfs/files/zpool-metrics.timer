@@ -1,0 +1,9 @@
+# MANAGED VIA ANSIBLE
+[Unit]
+Description=Write zfs pool size metrics every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+
+[Install]
+WantedBy=timers.target

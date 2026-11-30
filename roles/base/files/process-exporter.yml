@@ -1,0 +1,7 @@
+# MANAGED VIA ANSIBLE
+# group every process by its name (comm), e.g. all grafana processes add up to one "grafana" line.
+# this file is copied, not templated, so the {{.Comm}} below is for process-exporter, not ansible
+process_names:
+  - name: "{{.Comm}}"
+    cmdline:
+      - '.+'

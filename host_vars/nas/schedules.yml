@@ -8,7 +8,7 @@
 maintenance_schedule: "Sun 09:00"
 
 scrub_every_days: 30
-smart_long_every_days: 30
+smart_long_every_days: 90
 smart_short_every_days: 6
 
 # Snapshots (sanoid)

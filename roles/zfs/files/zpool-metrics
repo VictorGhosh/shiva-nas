@@ -1,0 +1,20 @@
+#!/bin/bash
+# MANAGED VIA ANSIBLE
+# Every 5 min, from zpool-metrics.timer. Writes size/used/free of every imported pool
+# for node exporter. zpool list only reads in-memory state, so it never wakes the hdds.
+# tank is exported most of the time, so it only shows up here while it is open.
+# tank's weekly numbers come from tank-maintenance instead.
+set -euo pipefail
+
+DIR=/var/lib/prometheus/node-exporter
+mkdir -p "$DIR"
+
+# -H: no header, tab separated. -p: exact bytes instead of "1.8T"
+zpool list -Hp -o name,size,allocated,free | while read -r name size alloc free; do
+  echo "zfs_pool_size_bytes{pool=\"$name\"} $size"
+  echo "zfs_pool_allocated_bytes{pool=\"$name\"} $alloc"
+  echo "zfs_pool_free_bytes{pool=\"$name\"} $free"
+done > "$DIR/zpool.prom.tmp"
+
+# mv so node exporter never reads a half written file
+mv "$DIR/zpool.prom.tmp" "$DIR/zpool.prom"

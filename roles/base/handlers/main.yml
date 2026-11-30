@@ -1,0 +1,10 @@
+---
+- name: Restart node exporter
+  ansible.builtin.service:
+    name: prometheus-node-exporter
+    state: restarted
+
+- name: Restart process exporter
+  ansible.builtin.service:
+    name: prometheus-process-exporter
+    state: restarted

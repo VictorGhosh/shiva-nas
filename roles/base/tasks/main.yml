@@ -5,8 +5,62 @@
     state: present
     install_recommends: false
 
+# debian's default mount-points-exclude skips everything under /mnt, which hides puddle.
+# this is debian's default list (prometheus-node-exporter --help) with mnt taken out
+- name: Configure node exporter args
+  ansible.builtin.copy:
+    content: |
+      # MANAGED VIA ANSIBLE
+      ARGS="--collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|media|var/lib/docker/.+|var/lib/containers/storage/.+)($|/)"
+    dest: /etc/default/prometheus-node-exporter
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart node exporter
+
 - name: Keep node exporter running and enabled at boot
   ansible.builtin.service:
     name: prometheus-node-exporter
+    state: started
+    enabled: true
+
+# per process cpu and memory for grafana. node exporter only has machine wide totals
+- name: Install Prometheus process exporter
+  ansible.builtin.apt:
+    name: prometheus-process-exporter
+    state: present
+    install_recommends: false
+
+- name: Create /etc/prometheus for the process exporter config
+  ansible.builtin.file:
+    path: /etc/prometheus
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy process exporter config
+  ansible.builtin.copy:
+    src: process-exporter.yml
+    dest: /etc/prometheus/process-exporter.yml
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart process exporter
+
+- name: Point process exporter at its config
+  ansible.builtin.copy:
+    content: |
+      # MANAGED VIA ANSIBLE
+      ARGS="-config.path /etc/prometheus/process-exporter.yml"
+    dest: /etc/default/prometheus-process-exporter
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart process exporter
+
+- name: Keep process exporter running and enabled at boot
+  ansible.builtin.service:
+    name: prometheus-process-exporter
     state: started
     enabled: true
