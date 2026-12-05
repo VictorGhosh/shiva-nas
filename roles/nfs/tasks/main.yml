@@ -1,6 +1,28 @@
 ---
-- name: install nfs-kernel-server
+- name: Install nfs-kernel-server
   ansible.builtin.apt:
     name: nfs-kernel-server
     state: present
 
+- name: Disable nfs v3
+  community.general.ini_file:
+    path: /etc/nfs.conf
+    section: nfsd
+    option: vers3
+    value: "n"
+  notify: Restart nfs-server
+
+- name: Copy exports file
+  ansible.builtin.template:
+    src: exports.j2
+    dest: /etc/exports
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload exports
+
+- name: Enable and start nfs-server
+  ansible.builtin.systemd_service:
+    name: nfs-server
+    enabled: true
+    state: started

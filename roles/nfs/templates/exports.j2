@@ -1,0 +1,10 @@
+###
+# MANAGED BY ANSIBLE
+# /etc/exports
+###
+{% for item in nfs_exports | dict2items %}
+{% set pool, ds = item.key.split('/', 1) %}
+{{ zfs_pools[pool].mountpoint }}/{{ ds }}
+{%- for c in item.value.clients %} {{ c }}(rw,sync,no_subtree_check){% endfor %}
+
+{% endfor %}

@@ -52,6 +52,7 @@ zfs_pools:
           setuid: "off"
           devices: "off"
           exec: "off"
+      data/backups/krishna: {}
 
       # never sent to tank
       nobackup: {}
