@@ -1,0 +1,42 @@
+---
+- name: Stop if not fedora
+  ansible.builtin.assert:
+    that: ansible_facts.distribution == 'Fedora'
+    fail_msg: "Only fedora supported, this is {{ ansible_facts.distribution }}"
+    quiet: true
+
+# nfs sends uid as a number, must match share owner
+- name: Stop if uid doesn't match share owner
+  ansible.builtin.assert:
+    that: uid | int == owner | int
+    fail_msg: "uid {{ uid }} but {{ item }} owner is {{ owner }}"
+    quiet: true
+  vars:
+    # SUDO_UID = real user under become
+    uid: "{{ ansible_facts.env.SUDO_UID | default(ansible_facts.user_uid) }}"
+    pool: "{{ item.split('/', 1)[0] }}"
+    owner: "{{ hostvars['nas'].zfs_pools[pool].datasets[item.split('/', 1)[1]].owner }}"
+  loop: "{{ nfs_client_exports }}"
+
+- name: Install nfs-utils
+  ansible.builtin.dnf:
+    name: nfs-utils
+    state: present
+
+- name: Create mount points
+  ansible.builtin.file:
+    path: "{{ nfs_client_root }}/{{ item | basename }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ nfs_client_exports }}"
+
+# present = fstab only, automount mounts on first use
+- name: Add fstab entries
+  ansible.posix.mount:
+    src: "{{ nfs_client_server }}:{{ hostvars['nas'].zfs_pools[item.split('/', 1)[0]].mountpoint }}/{{ item.split('/', 1)[1] }}"
+    path: "{{ nfs_client_root }}/{{ item | basename }}"
+    fstype: nfs4
+    opts: "{{ nfs_client_opts }}"
+    state: present
+  loop: "{{ nfs_client_exports }}"
+  notify: Reload fstab

@@ -1,0 +1,7 @@
+---
+# regenerate mount units from fstab, then start the automounts
+- name: Reload fstab
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    name: remote-fs.target
+    state: restarted

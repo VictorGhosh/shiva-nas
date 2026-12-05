@@ -1,0 +1,6 @@
+---
+nfs_client_root: /mnt/shiva
+nfs_client_opts: _netdev,x-systemd.automount,x-systemd.idle-timeout=10min,x-systemd.mount-timeout=10s
+
+nfs_client_server: "{{ hostvars['nas'].lan_ip }}"
+nfs_client_exports: "{{ hostvars['nas'].nfs_exports.keys() | list }}"

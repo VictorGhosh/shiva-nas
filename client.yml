@@ -1,0 +1,9 @@
+---
+# nfs mounts on the machine running thisl
+- name: NFS client (this machine)
+  hosts: localhost
+  connection: local
+  become: true
+
+  roles:
+    - nfs_client
