@@ -1,0 +1,147 @@
+---
+### Drives
+ssd: /dev/disk/by-id/nvme-eui.00000000000000018ce38e05004bf155
+# p1 efi, p2 root, p3 swap
+ssd_part_num: 4
+
+hdd1: /dev/disk/by-id/ata-ST2000NM0011_Z1P323MB
+hdd2: /dev/disk/by-id/ata-ST2000NM0011_Z1P326FN
+
+### Network
+lan_ip: 192.168.60.100
+
+# also needs `listen 9443` in nginx-default.conf
+tailnet_apps:
+  - grafana
+
+### Pools
+cache_pool: puddle
+tank_pool: tank
+
+# dataset fields, all optional:
+#   props      zfs props
+#   owner      mountpoint uid, not recursive (apps: data/ dir)
+#   mode       mountpoint mode
+#   app        docker app using it
+#   snapshots  sanoid schedule name
+zfs_pools:
+  puddle:
+    mountpoint: /mnt/puddle
+    datasets:
+      # sent to tank weekly
+      data: {}
+      data/appdata:
+        snapshots: appdata
+      data/appdata/grafana:
+        app: grafana
+      data/appdata/nginx:
+        app: nginx
+      data/appdata/certbot:
+        app: certbot
+      data/appdata/vaultwarden:
+        app: vaultwarden
+      data/files:
+        owner: 1000
+        mode: "0750"
+        snapshots: files
+        props:
+          snapdir: visible
+      data/backups:
+        snapshots: backups
+        props:
+          setuid: "off"
+          devices: "off"
+          exec: "off"
+
+      # never sent to tank
+      nobackup: {}
+      nobackup/appdata: {}
+      nobackup/appdata/coredns:
+        app: coredns
+      nobackup/appdata/prometheus:
+        app: prometheus
+      nobackup/appdata/loki:
+        app: loki
+      nobackup/appdata/alloy:
+        app: alloy
+
+  tank:
+    # root mountpoint none
+    datasets:
+      # recv target, children made by send
+      backups:
+        snapshots: tank_backups
+        props:
+          canmount: "off"
+      vault:
+        snapshots: tank_vault
+        props:
+          mountpoint: /mnt/tank/vault
+
+### NFS
+# nfs_clients in secrets.yml
+nfs_exports:
+  puddle/data/files:
+    clients: "{{ nfs_clients }}"
+
+### Backups
+backup_source: "{{ cache_pool }}/data"
+backup_target: "{{ tank_pool }}/backups/{{ cache_pool }}"
+
+# "" src = skip pull
+krishna_backup_src: "krishna:/backups/"
+krishna_backup_dest: "{{ zfs_pools[cache_pool].mountpoint }}/data/backups/krishna/"
+
+### Tank maintenance
+# only thing that wakes the hdds
+# OnCalendar format
+maintenance_schedule: "Sun 09:00"
+
+# run when > N days since last: 6 = weekly, 13 = 2 weeks, 27 = 4 weeks
+scrub_every_days: 30
+smart_long_every_days: 90
+smart_short_every_days: 6
+
+### Snapshots (sanoid)
+# names used by `snapshots:` on datasets. autosnap default true
+snap_schedules:
+  # puddle/data/files
+  files:
+    hourly: 36
+    daily: 30
+    weekly: 4
+    monthly: 3
+    yearly: 0
+
+  # puddle/data/appdata
+  appdata:
+    hourly: 0
+    daily: 7
+    weekly: 3
+    monthly: 1
+    yearly: 0
+
+  # puddle/data/backups. keeps files krishna deletes, tank holds them long term
+  backups:
+    hourly: 0
+    daily: 0
+    weekly: 0
+    monthly: 2
+    yearly: 0
+
+  # tank/backups. prune only, can't keep kinds puddle doesn't take
+  tank_backups:
+    hourly: 0
+    daily: 0
+    weekly: 4
+    monthly: 6
+    yearly: 0
+    autosnap: false
+
+  # tank/vault. only open weekly, hourly/daily do nothing
+  tank_vault:
+    hourly: 0
+    daily: 0
+    weekly: 4
+    monthly: 6
+    yearly: 1

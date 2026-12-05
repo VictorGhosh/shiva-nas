@@ -45,7 +45,7 @@
       compression: lz4
       atime: "off"
       xattr: sa
-      mountpoint: "{{ cache_mountpoint }}"
+      mountpoint: "{{ zfs_pools[cache_pool].mountpoint }}"
     vdevs:
       - disks:
           - "{{ ssd }}-part{{ ssd_part_num }}"

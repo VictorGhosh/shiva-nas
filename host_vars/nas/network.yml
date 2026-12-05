@@ -1,6 +1,0 @@
----
-lan_ip: 192.168.60.100
-
-# apps on tailscale. each also needs a `listen 9443` block in nginx-default.conf
-tailnet_apps:
-  - grafana

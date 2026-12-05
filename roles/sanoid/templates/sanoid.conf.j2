@@ -1,49 +1,29 @@
-### 
+###
 # MANAGED VIA ANSIBLE
 # /etc/sanoid/sanoid.conf
 ###
-[{{ cache_pool }}/{{ working_dir }}]
-        use_template = files
+{% set pool = cache_pool %}
+{% set snapped = zfs_pools[pool].datasets | dict2items | selectattr('value.snapshots', 'defined') | list %}
+{% for d in snapped %}
+[{{ pool }}/{{ d.key }}]
+        use_template = {{ d.value.snapshots }}
         recursive = yes
 
-[{{ cache_pool }}/{{ appdata_dir }}]
-        use_template = appdata
-        recursive = yes
-
-[{{ cache_pool }}/data/backups]
-        use_template = backups
-        recursive = yes
-
+{% endfor %}
 #############################
 # templates below this line #
 #############################
-# counts are set in host_vars/nas/schedules.yml
-[template_files]
+# counts in snap_schedules, host_vars/nas/system.yml
+{% for name in snapped | map(attribute='value.snapshots') | unique %}
+{% set s = snap_schedules[name] %}
+[template_{{ name }}]
         frequently = 0
-        hourly = {{ snap_files.hourly }}
-        daily = {{ snap_files.daily }}
-        weekly = {{ snap_files.weekly }}
-        monthly = {{ snap_files.monthly }}
-        yearly = {{ snap_files.yearly }}
-        autosnap = yes
+        hourly = {{ s.hourly }}
+        daily = {{ s.daily }}
+        weekly = {{ s.weekly }}
+        monthly = {{ s.monthly }}
+        yearly = {{ s.yearly }}
+        autosnap = {{ 'yes' if s.autosnap | default(true) else 'no' }}
         autoprune = yes
 
-[template_appdata]
-        frequently = 0
-        hourly = {{ snap_appdata.hourly }}
-        daily = {{ snap_appdata.daily }}
-        weekly = {{ snap_appdata.weekly }}
-        monthly = {{ snap_appdata.monthly }}
-        yearly = {{ snap_appdata.yearly }}
-        autosnap = yes
-        autoprune = yes
-
-[template_backups]
-        frequently = 0
-        hourly = {{ snap_backups.hourly }}
-        daily = {{ snap_backups.daily }}
-        weekly = {{ snap_backups.weekly }}
-        monthly = {{ snap_backups.monthly }}
-        yearly = {{ snap_backups.yearly }}
-        autosnap = yes
-        autoprune = yes
+{% endfor %}

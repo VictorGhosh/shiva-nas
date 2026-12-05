@@ -1,10 +1,23 @@
 ---
-# children inherit the mountpoint, so puddle/data/general ends up at /mnt/puddle/data/general
+# sorted = parents first. mountpoints inherited
 - name: Create datasets
   community.general.zfs:
-    name: "{{ cache_pool }}/{{ item.name }}"
+    name: "{{ cache_pool }}/{{ item.key }}"
     state: present
-    extra_zfs_properties: "{{ item.props | default({}) }}"
-  loop: "{{ cache_datasets }}"
+    extra_zfs_properties: "{{ item.value.props | default({}) }}"
+  loop: "{{ zfs_pools[cache_pool].datasets | dict2items | sort(attribute='key') }}"
   loop_control:
-    label: "{{ item.name }}"
+    label: "{{ item.key }}"
+
+# apps handled by docker role. not recursive, users make subdirs
+- name: Set dataset owners
+  ansible.builtin.file:
+    path: "{{ zfs_pools[cache_pool].mountpoint }}/{{ item.key }}"
+    owner: "{{ item.value.owner }}"
+    group: "{{ item.value.owner }}"
+    mode: "{{ item.value.mode | default(omit) }}"
+  loop: >-
+    {{ zfs_pools[cache_pool].datasets | dict2items
+       | selectattr('value.owner', 'defined') | rejectattr('value.app', 'defined') }}
+  loop_control:
+    label: "{{ item.key }}"

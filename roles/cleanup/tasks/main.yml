@@ -6,9 +6,9 @@
 
 - name: Warn about undeclared datasets
   ansible.builtin.debug:
-    msg: "Not in cache_datasets: {{ undeclared }}"
+    msg: "Not in zfs_pools: {{ undeclared }}"
   vars:
     undeclared: >-
       {{ cache_actual.stdout_lines[1:]
-        | difference(cache_datasets | map(attribute='name') | map('regex_replace', '^', cache_pool ~ '/')) }}
+        | difference(zfs_pools[cache_pool].datasets.keys() | map('regex_replace', '^', cache_pool ~ '/')) }}
   when: undeclared | length > 0

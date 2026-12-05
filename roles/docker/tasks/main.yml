@@ -81,12 +81,14 @@
 
 - name: Create app data dirs
   ansible.builtin.file:
-    path: "{{ cache_mountpoint }}/{{ item.name }}/data"
+    path: "{{ app_paths[item.value.app] }}/data"
     state: directory
-    owner: "{{ item.uid | default(app_uid) }}"
-    group: "{{ item.uid | default(app_uid) }}"
+    owner: "{{ item.value.owner | default(app_uid) }}"
+    group: "{{ item.value.owner | default(app_uid) }}"
     mode: '0750'
-  loop: "{{ cache_datasets | selectattr('app', 'defined') }}"
+  loop: "{{ app_datasets }}"
+  loop_control:
+    label: "{{ item.value.app }}"
 
 - name: Pre container deployment tasks
   ansible.builtin.import_tasks: pre-deploy.yml

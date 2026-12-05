@@ -1,13 +1,16 @@
 ---
-# owner of all appdata dirs. a dataset can override it with `uid:` in cache_datasets (storage.yml)
+# appdata owner. per dataset `owner:` overrides
 app_uid: 2000
 
-# app name -> appdata path, built from the datasets tagged `app:` in storage.yml
+# app datasets from system.yml
+app_datasets: >-
+  {{ zfs_pools[cache_pool].datasets | dict2items | selectattr('value.app', 'defined') }}
+
+# app name -> appdata path
 app_paths: >-
-  {{ dict(cache_datasets | selectattr('app', 'defined')
-        | map(attribute='app')
-        | zip(cache_datasets | selectattr('app', 'defined')
-              | map(attribute='name') | map('regex_replace', '^', cache_mountpoint ~ '/'))) }}
+  {{ dict(app_datasets | map(attribute='value.app')
+        | zip(app_datasets | map(attribute='key')
+              | map('regex_replace', '^', zfs_pools[cache_pool].mountpoint ~ '/'))) }}
 
 # Grafana datasources
 gf_datasources:
@@ -29,7 +32,7 @@ gf_datasources:
     ds_url: "http://krishna.lan:3100"
 
 # Grafana dashboards. source picks how each one is fetched:
-#   grafana_com  id + revision from grafana.com (pin the revision)
+#   grafana_com  id + revision from grafana.com
 #   url          raw json url, pin it to a commit sha not a branch
 gf_dashboards:
   - name: node-exporter-full

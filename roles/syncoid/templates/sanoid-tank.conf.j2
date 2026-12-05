@@ -1,38 +1,30 @@
 ###
 # MANAGED VIA ANSIBLE
 # /etc/sanoid/tank/sanoid.conf
-# only run by tank-maintenance while tank is imported. never by sanoid.timer
+# only run by tank-maintenance, never sanoid.timer
 ###
-
-# backups arrive from puddle via syncoid. tank only prunes them.
-# tank can only keep snapshot types puddle takes (puddle has yearly = 0, so yearly here would keep nothing)
-[{{ backup_target }}]
-        use_template = backup
+{% set pool = tank_pool %}
+{% set snapped = zfs_pools[pool].datasets | dict2items | selectattr('value.snapshots', 'defined') | list %}
+{% for d in snapped %}
+[{{ pool }}/{{ d.key }}]
+        use_template = {{ d.value.snapshots }}
         recursive = yes
 
-[{{ tank_pool }}/vault]
-        use_template = vault
-
+{% endfor %}
 #############################
 # templates below this line #
 #############################
-# counts are set in host_vars/nas/schedules.yml
-[template_backup]
+# counts in snap_schedules, host_vars/nas/system.yml
+{% for name in snapped | map(attribute='value.snapshots') | unique %}
+{% set s = snap_schedules[name] %}
+[template_{{ name }}]
         frequently = 0
-        hourly = {{ snap_tank_backups.hourly }}
-        daily = {{ snap_tank_backups.daily }}
-        weekly = {{ snap_tank_backups.weekly }}
-        monthly = {{ snap_tank_backups.monthly }}
-        yearly = {{ snap_tank_backups.yearly }}
-        autosnap = no
+        hourly = {{ s.hourly }}
+        daily = {{ s.daily }}
+        weekly = {{ s.weekly }}
+        monthly = {{ s.monthly }}
+        yearly = {{ s.yearly }}
+        autosnap = {{ 'yes' if s.autosnap | default(true) else 'no' }}
         autoprune = yes
 
-[template_vault]
-        frequently = 0
-        hourly = {{ snap_tank_vault.hourly }}
-        daily = {{ snap_tank_vault.daily }}
-        weekly = {{ snap_tank_vault.weekly }}
-        monthly = {{ snap_tank_vault.monthly }}
-        yearly = {{ snap_tank_vault.yearly }}
-        autosnap = yes
-        autoprune = yes
+{% endfor %}

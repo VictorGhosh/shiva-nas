@@ -66,12 +66,12 @@
 
 - name: Create datasets
   community.general.zfs:
-    name: "{{ tank_pool }}/{{ item.name }}"
+    name: "{{ tank_pool }}/{{ item.key }}"
     state: present
-    extra_zfs_properties: "{{ item.props | default({}) }}"
-  loop: "{{ tank_datasets }}"
+    extra_zfs_properties: "{{ item.value.props | default({}) }}"
+  loop: "{{ zfs_pools[tank_pool].datasets | dict2items | sort(attribute='key') }}"
   loop_control:
-    label: "{{ item.name }}"
+    label: "{{ item.key }}"
   when: tank_imported.rc == 0
 
 - name: Export tank after setup
