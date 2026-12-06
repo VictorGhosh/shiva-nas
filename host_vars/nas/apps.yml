@@ -44,6 +44,10 @@ gf_dashboards:
     source: url
     url: https://raw.githubusercontent.com/VictorGhosh/remote-tunerr/refs/heads/main/grafana/remote-tunerr-classic.json
 
+  - name: pihole
+    source: url
+    url: https://raw.githubusercontent.com/eko/pihole-exporter/refs/heads/master/grafana/dashboard.json
+
   - name: polybot-paper-trading
     source: file
 
