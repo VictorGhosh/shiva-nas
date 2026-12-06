@@ -24,6 +24,8 @@ roles/
     tailscale/
     docker/
     cleanup/      Compliance notify. Needs work
+    nfs_client/   only client playbook
+unraid_archive/   old unraid scripts, reference only
 ```
 
 ## Highlights
@@ -35,6 +37,9 @@ roles/
 - **Apps**: Docker compose (nginx, certbot, vaultwarden, coredns), remote access over Tailscale
 - **Off-box backups**: pulls another server's backups over ssh into the same snapshot/backup chain
 - **Guard rails**: idempotent, secrets in Ansible Vault, asserts before anything destructive, warns on undeclared datasets
+
+## Inactive: Unraid_archive
+This used to run on Unraid with the same layout, held together by Unraid User Scripts (snapshots, scrubs, spin checks, the krishna pull). Those live in `unraid_archive/` for reference. I moved to Debian so the whole box could be defined in code and rebuilt from scratch.
 
 ## Notes
 ### Encryption
