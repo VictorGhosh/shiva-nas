@@ -23,6 +23,7 @@ roles/
     syncoid/
     tailscale/
     docker/
+    mikrotik_backup/
     cleanup/      Compliance notify. Needs work
     nfs_client/   only client playbook
 unraid_archive/   old unraid scripts, reference only
@@ -36,6 +37,7 @@ unraid_archive/   old unraid scripts, reference only
 - **Monitoring**: Prometheus, Loki + Alloy, Grafana. Custom metrics for SMART, pool health and last successful backup
 - **Apps**: Docker compose (nginx, certbot, vaultwarden, coredns), remote access over Tailscale
 - **Off-box backups**: pulls another server's backups over ssh into the same snapshot/backup chain
+- **Router config**: weekly read-only export from the MikroTik (no secrets, locked-down user, one firewall rule), kept for years
 - **Guard rails**: idempotent, secrets in Ansible Vault, asserts before anything destructive, warns on undeclared datasets
 
 ## Inactive: Unraid_archive
@@ -102,4 +104,19 @@ zfs get -r readonly,canmount,mountpoint puddle/nobackup/restore-test
 zfs destroy -r puddle/nobackup/restore-test
 rmdir /mnt/puddle/nobackup/restore-test
 tank-close
+```
+
+### Dead router: Rebuild from config export
+Same model, same or newer RouterOS. Export has no secrets, users or ssh keys
+```
+# Find the export /mnt/puddle/data/backups/mikrotik/router.rsc, older in snapshots
+ls /mnt/puddle/data/backups/mikrotik/.zfs/snapshot/
+
+# On the new router: blank config
+/system reset-configuration no-defaults=yes skip-backup=yes
+
+# Upload router.rsc then import. stops at first error
+/import file-name=router.rsc
+
+# Redo admin password, backup user + group + keys
 ```
