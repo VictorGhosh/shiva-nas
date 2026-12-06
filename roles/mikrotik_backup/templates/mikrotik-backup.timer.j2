@@ -1,0 +1,11 @@
+# MANAGED VIA ANSIBLE
+[Unit]
+Description=Run mikrotik backup weekly
+
+[Timer]
+OnCalendar={{ mikrotik_backup_schedule }}
+# box was off = run at next boot
+Persistent=true
+
+[Install]
+WantedBy=timers.target

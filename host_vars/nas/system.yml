@@ -53,6 +53,8 @@ zfs_pools:
           devices: "off"
           exec: "off"
       data/backups/krishna: {}
+      data/backups/mikrotik:
+        snapshots: mikrotik
 
       # never sent to tank
       nobackup: {}
@@ -93,10 +95,16 @@ backup_target: "{{ tank_pool }}/backups/{{ cache_pool }}"
 krishna_backup_src: "krishna:/backups/"
 krishna_backup_dest: "{{ zfs_pools[cache_pool].mountpoint }}/data/backups/krishna/"
 
+# router config export , no secrets
+mikrotik_backup_host: 192.168.60.1
+mikrotik_backup_user: backup
+mikrotik_backup_dest: "{{ zfs_pools[cache_pool].mountpoint }}/data/backups/mikrotik"
+
 ### Tank maintenance
 # only thing that wakes the hdds
 # OnCalendar format
 maintenance_schedule: "Sun 09:00"
+mikrotik_backup_schedule: "Sun 08:00"
 
 # run when > N days since last: 6 = weekly, 13 = 2 weeks, 27 = 4 weeks
 scrub_every_days: 30
@@ -130,13 +138,22 @@ snap_schedules:
     monthly: 2
     yearly: 0
 
+  # puddle/data/backups/mikrotik. only yearly taker, tank keeps them long term
+  mikrotik:
+    hourly: 0
+    daily: 0
+    weekly: 0
+    monthly: 2
+    yearly: 1
+
   # tank/backups. prune only, can't keep kinds puddle doesn't take
   tank_backups:
     hourly: 0
     daily: 0
     weekly: 4
     monthly: 6
-    yearly: 0
+    # only mikrotik takes yearlies
+    yearly: 3
     autosnap: false
 
   # tank/vault. only open weekly, hourly/daily do nothing

@@ -37,7 +37,7 @@
         "type": "custom",
         "multi": true,
         "includeAll": true,
-        "query": "tank-maintenance.service,tank-spindown.service,zpool-metrics.service,sanoid.service,sanoid-prune.service",
+        "query": "tank-maintenance.service,tank-spindown.service,zpool-metrics.service,sanoid.service,sanoid-prune.service,mikrotik-backup.service",
         "current": {
           "text": [
             "All"
@@ -2064,6 +2064,158 @@
           },
           "refId": "A",
           "expr": "{job=\"journal\", unit=~\"$unit\"}"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "prettifyLogMessage": false,
+        "showLabels": true,
+        "showCommonLabels": false
+      }
+    },
+    {
+      "type": "row",
+      "title": "Krishna and router backups",
+      "id": 31,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 72,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Last router backup",
+      "id": 32,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 73,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "refId": "A",
+          "expr": "time() - mikrotik_backup_last_success_timestamp_seconds",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 691200
+              }
+            ]
+          },
+          "noValue": "never",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      },
+      "description": "Time since the last good mikrotik config export. Red after 8 days."
+    },
+    {
+      "type": "logs",
+      "title": "Krishna pull",
+      "id": 33,
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 73,
+        "w": 9,
+        "h": 8
+      },
+      "description": "Krishna lines from the weekly tank-maintenance run.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki}"
+          },
+          "refId": "A",
+          "expr": "{job=\"journal\", unit=\"tank-maintenance.service\"} |~ \"(?i)krishna|rsync\""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "prettifyLogMessage": false,
+        "showLabels": true,
+        "showCommonLabels": false
+      }
+    },
+    {
+      "type": "logs",
+      "title": "Router backup",
+      "id": 34,
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki}"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 73,
+        "w": 9,
+        "h": 8
+      },
+      "description": "Full output of mikrotik-backup.service.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki}"
+          },
+          "refId": "A",
+          "expr": "{job=\"journal\", unit=\"mikrotik-backup.service\"}"
         }
       ],
       "options": {

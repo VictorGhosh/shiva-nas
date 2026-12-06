@@ -1,0 +1,51 @@
+---
+- name: Copy ssh private key
+  ansible.builtin.copy:
+    content: "{{ mikrotik_backup_priv_key }}"
+    dest: /root/.ssh/mikrotik_backup
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+
+- name: Trust router ssh host key
+  ansible.builtin.known_hosts:
+    path: /root/.ssh/known_hosts
+    name: "{{ mikrotik_backup_host }}"
+    key: "{{ mikrotik_backup_host }} {{ mikrotik_host_key }}"
+    state: present
+
+# config has network layout, root only
+- name: Create backup dir
+  ansible.builtin.file:
+    path: "{{ mikrotik_backup_dest }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Install backup script
+  ansible.builtin.template:
+    src: mikrotik-backup.j2
+    dest: /usr/local/sbin/mikrotik-backup
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - mikrotik-backup.service
+    - mikrotik-backup.timer
+
+- name: Enable backup timer
+  ansible.builtin.systemd_service:
+    name: mikrotik-backup.timer
+    state: started
+    enabled: true
+    daemon_reload: true

@@ -1,0 +1,28 @@
+#!/bin/bash
+# MANAGED VIA ANSIBLE
+# router config export (no secrets) to puddle. history kept by data/backups snapshots
+set -euo pipefail
+
+DEST={{ mikrotik_backup_dest }}
+TEXTFILE_DIR=/var/lib/prometheus/node-exporter
+
+# no leftover tmp on any exit. no-op after the mv
+trap 'rm -f "$DEST/router.rsc.tmp"' EXIT
+
+# BatchMode: fail, never prompt. only the pinned host key is accepted
+ssh -i /root/.ssh/mikrotik_backup -o IdentitiesOnly=yes -o BatchMode=yes \
+  -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+  {{ mikrotik_backup_user }}@{{ mikrotik_backup_host }} /export terse \
+  | tr -d '\r' > "$DEST/router.rsc.tmp"
+
+# empty or junk output = keep the last good one
+if ! grep -q '^/' "$DEST/router.rsc.tmp"; then
+  echo "ERROR: export looks wrong, keeping last backup"
+  exit 1
+fi
+mv "$DEST/router.rsc.tmp" "$DEST/router.rsc"
+echo "saved $DEST/router.rsc"
+
+# tmp + mv so node exporter never reads half a file
+echo "mikrotik_backup_last_success_timestamp_seconds $(date +%s)" > "$TEXTFILE_DIR/mikrotik-backup.prom.tmp"
+mv "$TEXTFILE_DIR/mikrotik-backup.prom.tmp" "$TEXTFILE_DIR/mikrotik-backup.prom"

@@ -1,0 +1,10 @@
+# MANAGED VIA ANSIBLE
+[Unit]
+Description=Export mikrotik router config
+Requires=zfs.target
+After=zfs.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mikrotik-backup

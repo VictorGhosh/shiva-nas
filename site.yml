@@ -11,6 +11,7 @@
     - nfs
     - sanoid
     - syncoid
+    - mikrotik_backup
     - tailscale
     - docker
     - cleanup
