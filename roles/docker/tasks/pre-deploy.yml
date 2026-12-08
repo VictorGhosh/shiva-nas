@@ -22,6 +22,7 @@
     name: net.ipv4.ip_nonlocal_bind
     value: '1'
     state: present
+    sysctl_file: /etc/sysctl.d/99-nonlocal-bind.conf
     sysctl_set: true
     reload: true
 
