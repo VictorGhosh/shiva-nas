@@ -105,3 +105,19 @@
     regexp: '^allow-hotplug enp1s0'
     line: 'auto enp1s0'
 
+# Auto updates. debian defaults, no auto reboot
+- name: Install unattended upgrades
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+
+- name: Enable daily unattended upgrades
+  ansible.builtin.copy:
+    content: |
+      // MANAGED VIA ANSIBLE
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: '0644'
