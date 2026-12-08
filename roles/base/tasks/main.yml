@@ -97,3 +97,11 @@
     name: "[krishna.lan]:2222"
     key: "[krishna.lan]:2222 {{ krishna_openssl_container_host_key }}"
     state: present
+
+# docker dhcp issue
+- name: Bring nic up at boot so docker waits for dhcp
+  ansible.builtin.lineinfile:
+    path: /etc/network/interfaces
+    regexp: '^allow-hotplug enp1s0'
+    line: 'auto enp1s0'
+
