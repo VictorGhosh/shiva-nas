@@ -121,3 +121,17 @@
     owner: root
     group: root
     mode: '0644'
+
+# Key only ssh. password still used for sudo
+- name: Disable ssh password login
+  ansible.builtin.copy:
+    content: |
+      # MANAGED VIA ANSIBLE
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+    dest: /etc/ssh/sshd_config.d/10-key-only.conf
+    owner: root
+    group: root
+    mode: '0644'
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload ssh

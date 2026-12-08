@@ -8,3 +8,8 @@
   ansible.builtin.service:
     name: prometheus-process-exporter
     state: restarted
+
+- name: Reload ssh
+  ansible.builtin.service:
+    name: ssh
+    state: reloaded
