@@ -40,6 +40,11 @@ gf_dashboards:
     id: 1860
     revision: 46
 
+  - name: cadvisor
+    source: grafana_com
+    id: 19792
+    revision: 6
+
   - name: remote-tunner
     source: url
     url: https://raw.githubusercontent.com/VictorGhosh/remote-tunerr/refs/heads/main/grafana/remote-tunerr-classic.json
