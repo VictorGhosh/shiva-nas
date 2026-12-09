@@ -1,6 +1,6 @@
 ---
 - name: Compliance check
-  hosts: localhost
+  hosts: nas
   connection: local
   become: false
 
