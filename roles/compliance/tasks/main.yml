@@ -1,0 +1,73 @@
+---
+# report only, never changes anything
+
+- name: List datasets
+  ansible.builtin.command: zfs list -H -o name
+  register: zfs_actual
+  changed_when: false
+
+- name: List unmounted datasets
+  ansible.builtin.shell: >-
+    zfs list -H -o name,canmount,mountpoint,mounted
+    | awk '$2 == "on" && $3 != "none" && $4 == "no" {print $1}'
+  register: zfs_unmounted
+  changed_when: false
+
+- name: List zfs mounts
+  ansible.builtin.command: findmnt -rn -t zfs -o TARGET
+  register: zfs_mounts
+  changed_when: false
+
+- name: List entries in parent datasets
+  ansible.builtin.find:
+    paths: "{{ parent_mounts }}"
+    file_type: any
+    hidden: true
+    excludes: [.zfs]
+  register: parent_entries
+
+- name: List big dirs on root fs
+  ansible.builtin.shell: >-
+    du -sxm {{ compliance_root_paths | join(' ') }}
+    | awk '$1 > {{ compliance_root_mb }} {print $2, $1 "MB"}'
+  register: root_usage
+  changed_when: false
+
+- name: List containers
+  ansible.builtin.command: >-
+    docker ps -a --format
+    '{% raw %}{{.Names}} {{.Label "com.docker.compose.project"}}{% endraw %}'
+  register: containers
+  changed_when: false
+
+- name: List docker volumes
+  ansible.builtin.command: docker volume ls -q
+  register: volumes
+  changed_when: false
+
+# loopback and ephemeral ports skipped
+- name: List listening ports
+  ansible.builtin.shell: >-
+    ss -tulnH
+    | awk '$5 !~ /^(127\.|\[::1\])/ {n = split($5, a, ":"); if (a[n] < 32768) print $1 "/" a[n]}'
+    | sort -u
+  register: ports
+  changed_when: false
+
+- name: Compliance report
+  ansible.builtin.debug:
+    msg: "{{ drift if drift else 'compliant' }}"
+  # yellow in recap
+  changed_when: drift | length > 0
+  vars:
+    drift: >-
+      {{ {
+        'undeclared datasets': undeclared_datasets,
+        'stale tank backups': stale_backups,
+        'not mounted': zfs_unmounted.stdout_lines,
+        'not a dataset': stray_entries,
+        'big on root fs': root_usage.stdout_lines,
+        'unmanaged containers': stray_containers,
+        'docker volumes': volumes.stdout_lines,
+        'unexpected ports': ports.stdout_lines | difference(compliance_ports),
+      } | dict2items | selectattr('value') | items2dict }}

@@ -82,6 +82,22 @@ zfs_pools:
         props:
           mountpoint: /mnt/tank/vault
 
+### Ports
+# non loopback listeners below 32768, checked by compliance
+compliance_ports:
+  - tcp/22      # ssh
+  - tcp/53      # coredns, tailnet
+  - udp/53
+  - tcp/80      # nginx
+  - tcp/443
+  - tcp/111     # rpcbind, nfs
+  - udp/111
+  - tcp/2049    # nfs
+  - tcp/9100    # node exporter
+  - tcp/9256    # process exporter
+  - udp/68      # dhcp
+  - udp/546     # dhcpv6
+
 ### NFS
 # nfs_clients in secrets.yml
 nfs_exports:

@@ -24,7 +24,7 @@ roles/
     tailscale/
     docker/
     mikrotik_backup/
-    cleanup/      Compliance notify. Needs work
+    compliance/   drift report, `--tags compliance`
     nfs_client/   only client playbook
 unraid_archive/   old unraid scripts, reference only
 ```
@@ -38,7 +38,7 @@ unraid_archive/   old unraid scripts, reference only
 - **Apps**: Docker compose (nginx, certbot, vaultwarden, coredns), remote access over Tailscale
 - **Off-box backups**: pulls another server's backups over ssh into the same snapshot/backup chain
 - **Router config**: weekly read-only export from the MikroTik (no secrets, locked-down user, one firewall rule), kept for years
-- **Guard rails**: idempotent, secrets in Ansible Vault, asserts before anything destructive, warns on undeclared datasets
+- **Guard rails**: idempotent, secrets in Ansible Vault, asserts before anything destructive, compliance report for drift from the definition
 
 ## Inactive: Unraid_archive
 This used to run on Unraid with the same layout, held together by Unraid User Scripts (snapshots, scrubs, spin checks, the krishna pull). Those live in `unraid_archive/` for reference. I moved to Debian so the whole box could be defined in code and rebuilt from scratch.
@@ -55,6 +55,20 @@ Full root disk encryption is more complexity than I want right now, and encrypti
 `ansible-playbook site.yml -e tank_create=true -e tailscale_authkey=tskey-auth-xxxxx`
 
 - as root `tank-close'
+
+## Compliance
+`ansible-playbook site.yml --tags compliance`
+
+Read-only check that the box still matches the definition. Prints `compliant`, or a list of what drifted. Fix by adding it to the definition or removing it by hand. Nothing is changed automatically. `tank-open` before running to check hdds too.
+
+- **undeclared datasets**: not in `zfs_pools`. tank only checked while open
+- **stale tank backups**: under `tank/backups/puddle` with no matching puddle dataset
+- **not mounted**: should be mounted but isn't, writes would land on the root ssd
+- **not a dataset**: plain dirs/files inside datasets that hold child datasets (`data/`, `appdata/`)
+- **big on root fs**: `/home`, `/root`, `/srv`, `/opt`, `/mnt`, `/usr/local` over 500 MB
+- **unmanaged containers**: not from an app compose project
+- **docker volumes**: data in `/var/lib/docker` instead of a dataset
+- **unexpected ports**: listeners not in `compliance_ports` (ignores loopback and ports 32768+)
 
 ## Disaster Recovery
 For my own memory, these are the tested/planned DR steps.

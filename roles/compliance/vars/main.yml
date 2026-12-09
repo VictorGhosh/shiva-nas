@@ -1,0 +1,36 @@
+---
+declared_datasets: >-
+  {{ [cache_pool, tank_pool]
+     + zfs_pools[cache_pool].datasets.keys() | map('regex_replace', '^', cache_pool ~ '/') | list
+     + zfs_pools[tank_pool].datasets.keys() | map('regex_replace', '^', tank_pool ~ '/') | list }}
+
+# tank only listed when imported
+undeclared_datasets: >-
+  {{ zfs_actual.stdout_lines
+     | reject('match', backup_target ~ '(/|$)')
+     | difference(declared_datasets) }}
+
+# tank copy of every puddle/data dataset
+expected_backups: >-
+  {{ zfs_actual.stdout_lines
+     | select('match', backup_source ~ '(/|$)')
+     | map('regex_replace', '^' ~ backup_source, backup_target) }}
+
+# gone from puddle, still on tank
+stale_backups: >-
+  {{ zfs_actual.stdout_lines
+     | select('match', backup_target ~ '/')
+     | difference(expected_backups) }}
+
+# mounts with child mounts
+parent_mounts: >-
+  {{ zfs_mounts.stdout_lines | map('dirname') | unique
+     | intersect(zfs_mounts.stdout_lines) }}
+
+stray_entries: >-
+  {{ parent_entries.files | map(attribute='path')
+     | difference(zfs_mounts.stdout_lines) }}
+
+stray_containers: >-
+  {{ containers.stdout_lines | map('trim')
+     | reject('regex', ' (' ~ app_paths.keys() | join('|') ~ ')$') }}

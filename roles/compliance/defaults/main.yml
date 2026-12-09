@@ -1,0 +1,4 @@
+---
+# root fs dirs that shouldn't hold data. du -x skips zfs mounts
+compliance_root_paths: [/home, /root, /srv, /opt, /mnt, /usr/local]
+compliance_root_mb: 500

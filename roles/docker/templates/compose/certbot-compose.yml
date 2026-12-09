@@ -25,3 +25,5 @@ services:
     volumes:
       - "{{ app_paths.certbot }}/data:/certs"
       - "{{ app_paths.certbot }}/cloudflare.ini:/secrets/cloudflare.ini:ro"
+    # image VOLUMEs, unused
+    tmpfs: [/etc/letsencrypt, /var/lib/letsencrypt]
