@@ -3,7 +3,7 @@
   hosts: nas
   become: true
   vars_files: 
-    - secrets.yml
+    - ../secrets.yml
 
   roles:
     - base
