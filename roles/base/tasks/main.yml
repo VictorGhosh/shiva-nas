@@ -1,4 +1,9 @@
 ---
+- name: Install ansible-core for compliance.yml (ansible-pull)
+  ansible.builtin.apt:
+    name: ansible-core
+    state: present
+
 - name: Install Prometheus node exporter
   ansible.builtin.apt:
     name: prometheus-node-exporter

@@ -1,0 +1,8 @@
+---
+- name: Compliance check
+  hosts: localhost
+  connection: localhost
+  become: false
+
+  roles:
+    - compliance
