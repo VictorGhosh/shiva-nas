@@ -48,9 +48,13 @@ This used to run on Unraid with the same layout, held together by Unraid User Sc
 Full root disk encryption is more complexity than I want right now, and encrypting puddle without it would be pointless: the key would sit on the same drive. So only tank is encrypted. That covers the case that matters, HDDs leaving the house (RMA, resale).
 
 ### Fresh build
-Have tailscale admin site open during the run to approve the login. Also make sure to remove the old session before hand.
+- flash os with user and temp password. no root user password so sudo is installed
+- log on to accept new fingerprint, update password
+- Have tailscale admin site open during the run to approve the login. Also make sure to remove the old session before hand
 
 `ansible-playbook site.yml -e tank_create=true -e tailscale_authkey=tskey-auth-xxxxx`
+
+- as root `tank-close'
 
 ## Disaster Recovery
 For my own memory, these are the tested/planned DR steps.
