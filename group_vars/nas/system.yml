@@ -1,15 +1,4 @@
 ---
-### Drives
-ssd: /dev/disk/by-id/nvme-eui.00000000000000018ce38e05004bf155
-# p1 efi, p2 root, p3 swap
-ssd_part_num: 4
-
-hdd1: /dev/disk/by-id/ata-ST2000NM0011_Z1P323MB
-hdd2: /dev/disk/by-id/ata-ST2000NM0011_Z1P326FN
-
-### Network
-lan_ip: 192.168.60.100
-
 # also needs `listen 9443` in nginx-default.conf
 tailnet_apps:
   - grafana
