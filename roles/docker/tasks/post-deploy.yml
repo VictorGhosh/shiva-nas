@@ -1,5 +1,14 @@
 ---
 # Grafana. items in host vars
+# fresh build: nginx needs certbot's cert and grafana needs to init its db
+- name: Wait for grafana through nginx
+  ansible.builtin.uri:
+    url: "https://grafana.{{ lab_domain }}/api/health"
+  register: grafana_health
+  until: grafana_health.status == 200
+  retries: 30
+  delay: 5
+
 - name: Create data sources
   community.grafana.grafana_datasource:
     grafana_url: "https://grafana.{{ lab_domain }}"

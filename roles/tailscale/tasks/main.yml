@@ -48,7 +48,6 @@
     tailscale up
     --reset
     --authkey={{ tailscale_authkey }}
-    --advertise-tags={{ tailscale_tag }}
     --accept-dns=false
   when: tailscale_backend_state == "NeedsLogin"
   no_log: true
@@ -57,3 +56,14 @@
 - name: Keep tailscale settings in sync
   ansible.builtin.command: tailscale set --accept-dns=false
   changed_when: false
+
+# ip changes when shiva rejoins. docker role uses it
+- name: Get tailscale ip
+  ansible.builtin.command: tailscale ip -4
+  register: tailscale_ip_result
+  changed_when: false
+  check_mode: false
+
+- name: Set tailscale_ip for the docker templates
+  ansible.builtin.set_fact:
+    tailscale_ip: "{{ tailscale_ip_result.stdout | trim }}"
