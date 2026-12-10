@@ -98,5 +98,9 @@
     project_src: "{{ app_paths[item] }}"
   loop: "{{ app_paths.keys() }}"
 
+# config restarts before waiting on grafana in post deploy
+- name: Flush handlers for config changes
+  ansible.builtin.meta: flush_handlers
+
 - name: Post container deployment tasks
   ansible.builtin.import_tasks: post-deploy.yml

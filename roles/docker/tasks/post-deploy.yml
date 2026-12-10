@@ -1,5 +1,6 @@
 ---
-- name: Point grafana name at this box (required for dev to work)
+# Needed for dev to function without looking for prod instance
+- name: Point grafana name at this box
   ansible.builtin.lineinfile:
     path: /etc/hosts
     line: "{{ lan_ip }} grafana.{{ lab_domain }}"
