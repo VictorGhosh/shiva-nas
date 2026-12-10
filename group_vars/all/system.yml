@@ -4,6 +4,9 @@ tailnet_apps:
   - grafana
   - vaultwarden
 
+# p1 efi, p2 root, p3 swap
+ssd_part_num: 4
+
 ### Pools
 cache_pool: puddle
 tank_pool: tank

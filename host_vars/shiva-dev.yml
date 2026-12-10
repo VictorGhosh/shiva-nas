@@ -1,0 +1,9 @@
+---
+### Drives
+ssd: /dev/disk/by-id/virtio-vdisk1
+
+hdd1: /dev/disk/by-id/virtio-vdisk2
+hdd2: /dev/disk/by-id/virtio-vdisk3
+
+### Network
+lan_ip: 192.168.70.102

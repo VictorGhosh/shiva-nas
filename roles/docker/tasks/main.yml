@@ -32,7 +32,7 @@
       - docker-compose-plugin
     state: present
 
-#NOTE: Next two tasks force docker to wait for zfs mounrs after reboots
+# Next two tasks force docker to wait for zfs mounrs after reboots
 - name: Create docker.system.d dir
   ansible.builtin.file:
     path: /etc/systemd/system/docker.service.d
