@@ -4,6 +4,19 @@
     name: nfs-kernel-server
     state: present
 
+- name: Load lockd at boot (nfsdctl fails without it)
+  ansible.builtin.copy:
+    content: "lockd\n"
+    dest: /etc/modules-load.d/lockd.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Load lockd now
+  community.general.modprobe:
+    name: lockd
+    state: present
+
 - name: Disable nfs v3
   community.general.ini_file:
     path: /etc/nfs.conf
