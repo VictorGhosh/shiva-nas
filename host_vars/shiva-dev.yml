@@ -19,3 +19,6 @@ lab_domain: !vault |
 
 # disabled
 krishna_backup_src: ""
+
+# default false in group_vars/apps.yml
+vaultwarden_signups_allowed: true

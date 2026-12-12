@@ -12,6 +12,9 @@ app_paths: >-
         | zip(app_datasets | map(attribute='key')
               | map('regex_replace', '^', zfs_pools[cache_pool].mountpoint ~ '/'))) }}
 
+# Vaultwarden
+vaultwarden_signups_allowed: false
+
 # Grafana datasources
 gf_datasources:
   prometheus-shiva:

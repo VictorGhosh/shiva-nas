@@ -13,7 +13,7 @@ services:
     cap_drop: [ALL]
     environment:
       DOMAIN: "https://vaultwarden.{{ lab_domain }}"
-      SIGNUPS_ALLOWED: "true" #FIXME: This should be false after setup
+      SIGNUPS_ALLOWED: "{{ vaultwarden_signups_allowed }}" # host_var
       INVITATIONS_ALLOWED: "true"
       SHOW_PASSWORD_HINT: "false"
       # ADMIN_TOKEN: ""
