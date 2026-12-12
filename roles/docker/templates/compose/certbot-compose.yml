@@ -19,6 +19,7 @@ services:
             --register-unsafely-without-email \
             --config-dir /certs --work-dir /tmp --logs-dir /tmp \
             --dns-cloudflare --dns-cloudflare-credentials /secrets/cloudflare.ini \
+            --dns-cloudflare-propagation-seconds 60 \
             -d '*.{{ lab_domain }}' --keep-until-expiring
           sleep 12h
         done
