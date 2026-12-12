@@ -27,10 +27,6 @@ zfs_pools:
         snapshots: appdata
       data/appdata/grafana:
         app: grafana
-      data/appdata/nginx:
-        app: nginx
-      data/appdata/certbot:
-        app: certbot
       data/appdata/vaultwarden:
         app: vaultwarden
       data/files:
@@ -52,6 +48,10 @@ zfs_pools:
       # never sent to tank
       nobackup: {}
       nobackup/appdata: {}
+      nobackup/appdata/nginx:
+        app: nginx
+      nobackup/appdata/certbot:
+        app: certbot
       nobackup/appdata/coredns:
         app: coredns
       nobackup/appdata/prometheus:
@@ -101,7 +101,7 @@ backup_source: "{{ cache_pool }}/data"
 backup_target: "{{ tank_pool }}/backups/{{ cache_pool }}"
 
 # "" src = skip pull
-krishna_backup_src: "krishna:/backups/"
+krishna_backup_src: "krishna:/backups/" # unraid openssh container mount point
 krishna_backup_dest: "{{ zfs_pools[cache_pool].mountpoint }}/data/backups/krishna/"
 
 # router config export , no secrets
