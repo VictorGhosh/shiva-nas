@@ -140,3 +140,13 @@
     mode: '0644'
     validate: /usr/sbin/sshd -t -f %s
   notify: Reload ssh
+
+- name: Add ansible .bashrc to user sartre
+  ansible.builtin.blockinfile:
+    path: "/home/sartre/.bashrc"
+    block: "{{ lookup('ansible.builtin.file', 'ansible_bashrc.sh') }}"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK"
+    owner: sartre
+    group: sartre
+    mode: '0644'
+    create: true
