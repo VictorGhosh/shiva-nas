@@ -2,26 +2,37 @@
 # MANAGED VIA ANSIBLE
 # can't-lose data -> tar | zstd | age, newest archive only
 # contents = offsite: on datasets in zfs_pools
+# run by tank-maintenance while tank is open
 set -euo pipefail
 
-SNAP_DS={{ backup_source }}
 SNAP=offsite
-MNT={{ zfs_pools[cache_pool].mountpoint }}
 DEST={{ offsite_dest }}
 RECIPIENT={{ offsite_age_recipient | quote }}
 TEXTFILE_DIR=/var/lib/prometheus/node-exporter
 OUT="$DEST/{{ inventory_hostname }}-$(date +%Y%m%d).tar.zst.age"
 
+# snapshotted with -r, one per pool
+SNAP_DS=(
+  {{ backup_source }}
+{% for ds, d in zfs_pools[tank_pool].datasets.items() if d.offsite is defined %}
+  {{ tank_pool }}/{{ ds }}
+{% endfor %}
+)
+
 # "<dataset dir>|<all | newest | path:sub>"
 ENTRIES=(
-{% for ds, d in zfs_pools[cache_pool].datasets.items() if d.offsite is defined %}
+{% for pool in [cache_pool, tank_pool] %}
+{% for ds, d in zfs_pools[pool].datasets.items() if d.offsite is defined %}
+{# tank has no root mountpoint, use the dataset's #}
+{% set dir = (d.props | default({})).mountpoint | default(zfs_pools[pool].mountpoint ~ '/' ~ ds) %}
 {% if d.offsite is string %}
-  {{ (zfs_pools[cache_pool].mountpoint ~ '/' ~ ds ~ '|' ~ d.offsite) | quote }}
+  {{ (dir ~ '|' ~ d.offsite) | quote }}
 {% else %}
 {% for sub in d.offsite %}
-  {{ (zfs_pools[cache_pool].mountpoint ~ '/' ~ ds ~ '|path:' ~ sub) | quote }}
+  {{ (dir ~ '|path:' ~ sub) | quote }}
 {% endfor %}
 {% endif %}
+{% endfor %}
 {% endfor %}
 )
 
@@ -32,17 +43,33 @@ flock -n 9 || {
   exit 1
 }
 
+destroy_snaps() {
+  for ds in "${SNAP_DS[@]}"; do
+    zfs destroy -r "$ds@$SNAP" 2>/dev/null || true
+  done
+}
+
 # runs on every exit, success or failure
 cleanup() {
   rm -f "$OUT.tmp"
-  zfs destroy -r "$SNAP_DS@$SNAP" 2>/dev/null || true
+  destroy_snaps
 }
 trap cleanup EXIT
 
+# tank closed = its datasets don't exist
+for ds in "${SNAP_DS[@]}"; do
+  zfs list -H "$ds" >/dev/null 2>&1 || {
+    echo "ERROR: $ds not found, run tank-open first"
+    exit 1
+  }
+done
+
 # leftover from a killed run
-zfs destroy -r "$SNAP_DS@$SNAP" 2>/dev/null || true
-# one instant for everything, sqlite safe
-zfs snapshot -r "$SNAP_DS@$SNAP"
+destroy_snaps
+# one instant per dataset, sqlite safe
+for ds in "${SNAP_DS[@]}"; do
+  zfs snapshot -r "$ds@$SNAP"
+done
 
 paths=()
 picks=()
@@ -60,7 +87,7 @@ for e in "${ENTRIES[@]}"; do
       name=$(find "$root" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | tail -n 1)
       [[ -n $name ]] || { echo "ERROR: no folders in $dir"; exit 1; }
       p=$root/$name
-      picks+=("offsite_newest_info{dataset=\"${dir#$MNT/}\",picked=\"$name\"} 1")
+      picks+=("offsite_newest_info{dataset=\"${dir#/mnt/*/}\",picked=\"$name\"} 1")
       ;;
     path:*)
       p=$root/${mode#path:}
@@ -76,9 +103,10 @@ for e in "${ENTRIES[@]}"; do
 done
 
 # names: mnt/puddle/data/files/.zfs/snapshot/offsite/legal -> data/files/legal
+#        mnt/tank/vault/.zfs/snapshot/offsite/legal -> vault/legal
 tar -C / -cf - \
   --transform "s,/\.zfs/snapshot/$SNAP,," \
-  --transform "s,^${MNT#/}/,," \
+  --transform "s,^mnt/[^/]*/,," \
   "${paths[@]}" \
   | zstd -T0 -10 -q \
   | age -r "$RECIPIENT" > "$OUT.tmp"

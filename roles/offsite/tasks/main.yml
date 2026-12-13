@@ -27,20 +27,12 @@
     group: root
     mode: '0755'
 
-- name: Install systemd units
+# started by tank-maintenance, no timer
+- name: Install systemd unit
   ansible.builtin.template:
-    src: "{{ item }}.j2"
-    dest: "/etc/systemd/system/{{ item }}"
+    src: offsite-archive.service.j2
+    dest: /etc/systemd/system/offsite-archive.service
     owner: root
     group: root
     mode: '0644'
-  loop:
-    - offsite-archive.service
-    - offsite-archive.timer
-
-- name: Enable archive timer
-  ansible.builtin.systemd_service:
-    name: offsite-archive.timer
-    state: started
-    enabled: true
-    daemon_reload: true
+  notify: Reload systemd

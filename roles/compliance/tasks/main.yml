@@ -54,6 +54,14 @@
   register: ports
   changed_when: false
 
+# loaded = enabled, running or stale
+- name: List timers
+  ansible.builtin.shell: >-
+    systemctl list-units --type=timer --all --plain --no-legend
+    | awk '{print $1}'
+  register: timers
+  changed_when: false
+
 - name: Compliance report
   ansible.builtin.debug:
     msg: "{{ drift if drift else 'compliant' }}"
@@ -70,4 +78,5 @@
         'unmanaged containers': stray_containers,
         'docker volumes': volumes.stdout_lines,
         'unexpected ports': ports.stdout_lines | difference(compliance_ports),
+        'unexpected timers': timers.stdout_lines | difference(compliance_timers),
       } | dict2items | selectattr('value') | items2dict }}

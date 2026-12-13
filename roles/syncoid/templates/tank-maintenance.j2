@@ -1,7 +1,7 @@
 #!/bin/bash
 # MANAGED VIA ANSIBLE
 # Weekly, from tank-maintenance.timer. The only scheduled thing that wakes the hdds.
-#   open tank -> pull krishna -> syncoid puddle to tank -> sanoid on tank
+#   open tank -> pull krishna -> syncoid puddle to tank -> sanoid on tank -> offsite archive
 #   -> scrub / smart if due -> health check -> close tank
 # Any failure stops the run, tank still gets closed, and the unit is marked failed.
 set -euo pipefail
@@ -99,6 +99,13 @@ mkdir -p /run/sanoid-tank
 sanoid --configdir=/etc/sanoid/tank --cache-dir=/var/cache/sanoid-tank \
   --run-dir=/run/sanoid-tank --force-update \
   --take-snapshots --prune-snapshots --verbose
+
+# own unit = own log. failure only warns
+echo "== offsite archive"
+if ! systemctl start offsite-archive.service; then
+  echo "WARNING: offsite archive failed, see journalctl -u offsite-archive"
+  warnings=1
+fi
 
 # scrub and smart run at the same time, total time is roughly the longer of the two
 scrub=false

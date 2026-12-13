@@ -17,7 +17,8 @@ tank_pool: tank
 #   mode       mountpoint mode
 #   app        docker app using it
 #   snapshots  sanoid schedule name
-#   offsite    in offsite archive (data/ only): all | newest (newest child dir) | [sub/paths]
+#   offsite    in offsite archive (data/ or tank): all | newest (newest child dir) | [sub/paths]
+#              not set = left out. a path takes everything below it
 zfs_pools:
   puddle:
     mountpoint: /mnt/puddle
@@ -77,6 +78,7 @@ zfs_pools:
           canmount: "off"
       vault:
         snapshots: tank_vault
+        # offsite: [legal, taxes]
         props:
           mountpoint: /mnt/tank/vault
 
@@ -95,6 +97,24 @@ compliance_ports:
   - tcp/9256    # process exporter
   - udp/68      # dhcp
   - udp/546     # dhcpv6
+
+# loaded systemd timers, checked by compliance
+compliance_timers:
+  # custom
+  - tank-maintenance.timer
+  - mikrotik-backup.timer
+  - app-update.timer
+  - zpool-metrics.timer
+  - sanoid.timer
+  # debian
+  - apt-daily.timer
+  - apt-daily-upgrade.timer
+  - dpkg-db-backup.timer
+  - e2scrub_all.timer
+  - fstrim.timer
+  - logrotate.timer
+  - man-db.timer
+  - systemd-tmpfiles-clean.timer
 
 ### NFS
 # nfs_clients in secrets.yml
@@ -123,8 +143,6 @@ mikrotik_backup_dest: "{{ zfs_pools[cache_pool].mountpoint }}/data/backups/mikro
 # OnCalendar format
 maintenance_schedule: "Sun 09:00"
 mikrotik_backup_schedule: "Sun 08:00"
-# after maintenance, krishna pull done
-offsite_schedule: "Mon 03:00"
 # after sanoid daily snap, rollback point
 app_update_schedule: "Sat 04:00"
 

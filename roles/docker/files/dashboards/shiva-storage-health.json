@@ -37,7 +37,7 @@
         "type": "custom",
         "multi": true,
         "includeAll": true,
-        "query": "tank-maintenance.service,tank-spindown.service,zpool-metrics.service,sanoid.service,sanoid-prune.service,mikrotik-backup.service,offsite-archive.service,app-update.service",
+        "query": "tank-maintenance.service,offsite-archive.service,mikrotik-backup.service,app-update.service,sanoid.service,sanoid-prune.service,zpool-metrics.service,tank-spindown.service",
         "current": {
           "text": [
             "All"
@@ -147,7 +147,7 @@
         "justifyMode": "auto",
         "orientation": "auto"
       },
-      "description": "Time since tank-maintenance last finished with no errors or warnings. Red after 8 days means backups have stopped."
+      "description": "Time since tank-maintenance last finished with no errors or warnings (includes the krishna pull and offsite archive). Red after 8 days means backups have stopped."
     },
     {
       "type": "stat",
@@ -1820,7 +1820,7 @@
     },
     {
       "type": "timeseries",
-      "title": "SSD temperature",
+      "title": "Temperatures",
       "id": 24,
       "datasource": {
         "type": "prometheus",
@@ -1839,8 +1839,17 @@
             "uid": "${ds}"
           },
           "refId": "A",
-          "expr": "node_hwmon_temp_celsius{job=\"node\", instance=\"shiva\", chip=~\".*nvme.*\"}",
-          "legendFormat": "{{sensor}}"
+          "expr": "node_hwmon_temp_celsius{job=\"node\", instance=\"shiva\", chip=\"platform_coretemp_0\", sensor=\"temp1\"}",
+          "legendFormat": "CPU"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "refId": "B",
+          "expr": "node_hwmon_temp_celsius{job=\"node\", instance=\"shiva\", chip=~\".*nvme.*\", sensor=\"temp1\"}",
+          "legendFormat": "SSD"
         }
       ],
       "fieldConfig": {
@@ -1869,7 +1878,7 @@
           "sort": "none"
         }
       },
-      "description": "Live, from the kernel's nvme sensor. Puddle and the os both live on this drive."
+      "description": "Live. CPU is the package sensor, SSD is the nvme composite (puddle and the os). HDD temps are in the drives table, weekly."
     },
     {
       "type": "row",
@@ -2231,7 +2240,7 @@
     },
     {
       "type": "row",
-      "title": "Offsite archive (Mon, copy newest to iCloud by hand)",
+      "title": "Offsite archive (weekly, part of tank-maintenance)",
       "id": 35,
       "collapsed": false,
       "gridPos": {
@@ -2372,7 +2381,7 @@
         "justifyMode": "auto",
         "orientation": "auto"
       },
-      "description": "File name of the archive in nobackup/offsite. This is the one to copy to iCloud."
+      "description": "File name of the newest archive in nobackup/offsite."
     },
     {
       "type": "stat",
