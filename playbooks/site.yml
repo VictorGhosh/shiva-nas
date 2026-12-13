@@ -1,6 +1,6 @@
 ---
 - name: Configure NAS
-  hosts: all # use -l prod or -l dev
+  hosts: all
   become: true
   vars_files: 
     - ../secrets.yml
