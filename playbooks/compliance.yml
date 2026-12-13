@@ -1,6 +1,6 @@
 ---
 - name: Compliance check
-  hosts: all # use -l prod or -l dev
+  hosts: localhost # use -l prod or -l dev
   connection: local
   become: false
 

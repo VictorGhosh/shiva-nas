@@ -86,6 +86,11 @@ zfs_pools:
         props:
           mountpoint: /mnt/tank/vault
 
+### Compliance
+# root fs dirs that shouldn't hold data. du -x skips zfs mounts
+compliance_root_paths: [/home, /root, /srv, /opt, /mnt, /usr/local]
+compliance_root_mb: 500
+
 ### Ports
 # non loopback listeners below 32768, checked by compliance
 compliance_ports:
