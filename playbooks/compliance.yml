@@ -1,6 +1,6 @@
 ---
 - name: Compliance check
-  hosts: nas
+  hosts: all # use -l prod or -l dev
   connection: local
   become: false
 

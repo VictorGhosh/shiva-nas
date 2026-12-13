@@ -17,6 +17,7 @@ tank_pool: tank
 #   mode       mountpoint mode
 #   app        docker app using it
 #   snapshots  sanoid schedule name
+#   offsite    in offsite archive (data/ only): all | newest (newest child dir) | [sub/paths]
 zfs_pools:
   puddle:
     mountpoint: /mnt/puddle
@@ -29,25 +30,30 @@ zfs_pools:
         app: grafana
       data/appdata/vaultwarden:
         app: vaultwarden
+        offsite: all
       data/files:
         owner: 1000
         mode: "0750"
         snapshots: files
         props:
           snapdir: visible
+        # offsite: [legal, bitwarden-export]
       data/backups:
         snapshots: backups
         props:
           setuid: "off"
           devices: "off"
           exec: "off"
-      data/backups/krishna: {}
+      data/backups/krishna:
+        offsite: newest # dated dir per run
       data/backups/mikrotik:
         snapshots: mikrotik
+        offsite: all # single router.rsc
 
       # never sent to tank
       nobackup: {}
       nobackup/appdata: {}
+      nobackup/offsite: {} # archive output
       nobackup/appdata/nginx:
         app: nginx
       nobackup/appdata/certbot:
@@ -104,6 +110,9 @@ backup_target: "{{ tank_pool }}/backups/{{ cache_pool }}"
 krishna_backup_src: "krishna:/backups/" # unraid openssh container mount point
 krishna_backup_dest: "{{ zfs_pools[cache_pool].mountpoint }}/data/backups/krishna/"
 
+# offsite archive, newest only kept. key made on pc, never shiva
+offsite_dest: "{{ zfs_pools[cache_pool].mountpoint }}/nobackup/offsite"
+
 # router config export , no secrets
 mikrotik_backup_host: 192.168.60.1
 mikrotik_backup_user: backup
@@ -114,6 +123,8 @@ mikrotik_backup_dest: "{{ zfs_pools[cache_pool].mountpoint }}/data/backups/mikro
 # OnCalendar format
 maintenance_schedule: "Sun 09:00"
 mikrotik_backup_schedule: "Sun 08:00"
+# after maintenance, krishna pull done
+offsite_schedule: "Mon 03:00"
 
 # run when > N days since last: 6 = weekly, 13 = 2 weeks, 27 = 4 weeks
 scrub_every_days: 30

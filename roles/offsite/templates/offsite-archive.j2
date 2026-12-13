@@ -1,0 +1,98 @@
+#!/bin/bash
+# MANAGED VIA ANSIBLE
+# can't-lose data -> tar | zstd | age, newest archive only
+# contents = offsite: on datasets in zfs_pools
+set -euo pipefail
+
+SNAP_DS={{ backup_source }}
+SNAP=offsite
+MNT={{ zfs_pools[cache_pool].mountpoint }}
+DEST={{ offsite_dest }}
+RECIPIENT={{ offsite_age_recipient | quote }}
+TEXTFILE_DIR=/var/lib/prometheus/node-exporter
+OUT="$DEST/{{ inventory_hostname }}-$(date +%Y%m%d).tar.zst.age"
+
+# "<dataset dir>|<all | newest | path:sub>"
+ENTRIES=(
+{% for ds, d in zfs_pools[cache_pool].datasets.items() if d.offsite is defined %}
+{% if d.offsite is string %}
+  {{ (zfs_pools[cache_pool].mountpoint ~ '/' ~ ds ~ '|' ~ d.offsite) | quote }}
+{% else %}
+{% for sub in d.offsite %}
+  {{ (zfs_pools[cache_pool].mountpoint ~ '/' ~ ds ~ '|path:' ~ sub) | quote }}
+{% endfor %}
+{% endif %}
+{% endfor %}
+)
+
+# one run at a time
+exec 9>/run/offsite-archive.lock
+flock -n 9 || {
+  echo "already running"
+  exit 1
+}
+
+# runs on every exit, success or failure
+cleanup() {
+  rm -f "$OUT.tmp"
+  zfs destroy -r "$SNAP_DS@$SNAP" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+# leftover from a killed run
+zfs destroy -r "$SNAP_DS@$SNAP" 2>/dev/null || true
+# one instant for everything, sqlite safe
+zfs snapshot -r "$SNAP_DS@$SNAP"
+
+paths=()
+picks=()
+for e in "${ENTRIES[@]}"; do
+  dir=${e%%|*}
+  mode=${e#*|}
+  # inside the snapshot, no .zfs in here
+  root="$dir/.zfs/snapshot/$SNAP"
+  case $mode in
+    all)
+      p=$root
+      ;;
+    newest)
+      # dated names, last = newest
+      name=$(find "$root" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | tail -n 1)
+      [[ -n $name ]] || { echo "ERROR: no folders in $dir"; exit 1; }
+      p=$root/$name
+      picks+=("offsite_newest_info{dataset=\"${dir#$MNT/}\",picked=\"$name\"} 1")
+      ;;
+    path:*)
+      p=$root/${mode#path:}
+      ;;
+    *)
+      echo "ERROR: bad offsite value '$mode' on $dir"
+      exit 1
+      ;;
+  esac
+  [[ -e $p ]] || { echo "ERROR: missing ${p/\/.zfs\/snapshot\/$SNAP/}"; exit 1; }
+  echo "adding ${p/\/.zfs\/snapshot\/$SNAP/}"
+  paths+=("${p#/}")
+done
+
+# names: mnt/puddle/data/files/.zfs/snapshot/offsite/legal -> data/files/legal
+tar -C / -cf - \
+  --transform "s,/\.zfs/snapshot/$SNAP,," \
+  --transform "s,^${MNT#/}/,," \
+  "${paths[@]}" \
+  | zstd -T0 -10 -q \
+  | age -r "$RECIPIENT" > "$OUT.tmp"
+mv "$OUT.tmp" "$OUT"
+
+# keep newest only
+find "$DEST" -maxdepth 1 -name '{{ inventory_hostname }}-*.tar.zst.age' ! -path "$OUT" -delete
+echo "saved $OUT ($(du -h "$OUT" | cut -f1))"
+
+# tmp + mv so node exporter never reads half a file
+{
+  echo "offsite_last_success_timestamp_seconds $(date +%s)"
+  echo "offsite_archive_size_bytes $(stat -c %s "$OUT")"
+  echo "offsite_archive_info{file=\"$(basename "$OUT")\"} 1"
+  for m in "${picks[@]}"; do echo "$m"; done
+} > "$TEXTFILE_DIR/offsite.prom.tmp"
+mv "$TEXTFILE_DIR/offsite.prom.tmp" "$TEXTFILE_DIR/offsite.prom"

@@ -12,6 +12,7 @@
     - sanoid
     - syncoid
     - mikrotik_backup
+    - offsite
     - tailscale
     - docker
     - role: compliance

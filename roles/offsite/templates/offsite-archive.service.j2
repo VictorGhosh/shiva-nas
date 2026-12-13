@@ -1,0 +1,9 @@
+# MANAGED VIA ANSIBLE
+[Unit]
+Description=Build encrypted offsite archive
+Requires=zfs.target
+After=zfs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/offsite-archive
