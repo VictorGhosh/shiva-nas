@@ -73,6 +73,7 @@ unraid_archive/     old unraid scripts, reference only
 `ansible-playbook playbooks/site.yml -l prod -e tank_create=true -e tailscale_authkey=tskey-auth-xxxxx`
 
 - When its done `tank-close` one time only, or drives stay spun up until first scheduled maintance service.
+- for prod: new tailscale IP wont match split dns. In the admin console, edit the machine's IPv4 back to the one the split DNS entry uses, then rerun site.yml so coredns and nginx bind to it
 
 ## Compliance TODO: will ansible-pull
 `ansible-playbook playbooks/site.yml -l prod --tags compliance`
