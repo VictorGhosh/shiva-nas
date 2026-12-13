@@ -1,0 +1,41 @@
+#!/bin/bash
+# MANAGED VIA ANSIBLE
+# pull new images, recreate only changed containers. image tag = how far it updates
+set -uo pipefail
+
+TEXTFILE_DIR=/var/lib/prometheus/node-exporter
+APPS=(
+{% for app in app_paths | sort %}
+  {{ app_paths[app] | quote }}
+{% endfor %}
+)
+
+failed=0
+for dir in "${APPS[@]}"; do
+  echo "== ${dir##*/}"
+  # one bad app doesn't stop the rest
+  if docker compose -f "$dir/compose.yml" pull --quiet &&
+     docker compose -f "$dir/compose.yml" up -d; then
+    :
+  else
+    echo "ERROR: update failed for ${dir##*/}"
+    failed=$((failed + 1))
+  fi
+done
+
+# old images left untagged by the pull
+docker image prune -f
+
+# tmp + mv so node exporter never reads half a file
+{
+  echo "app_update_failed_apps $failed"
+  if ((failed == 0)); then
+    echo "app_update_last_success_timestamp_seconds $(date +%s)"
+  else
+    # keep the last good time
+    grep '^app_update_last_success' "$TEXTFILE_DIR/app-update.prom" 2>/dev/null || true
+  fi
+} > "$TEXTFILE_DIR/app-update.prom.tmp"
+mv "$TEXTFILE_DIR/app-update.prom.tmp" "$TEXTFILE_DIR/app-update.prom"
+
+((failed == 0))

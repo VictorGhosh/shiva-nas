@@ -37,7 +37,7 @@
         "type": "custom",
         "multi": true,
         "includeAll": true,
-        "query": "tank-maintenance.service,tank-spindown.service,zpool-metrics.service,sanoid.service,sanoid-prune.service,mikrotik-backup.service,offsite-archive.service",
+        "query": "tank-maintenance.service,tank-spindown.service,zpool-metrics.service,sanoid.service,sanoid-prune.service,mikrotik-backup.service,offsite-archive.service,app-update.service",
         "current": {
           "text": [
             "All"

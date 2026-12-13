@@ -125,6 +125,8 @@ maintenance_schedule: "Sun 09:00"
 mikrotik_backup_schedule: "Sun 08:00"
 # after maintenance, krishna pull done
 offsite_schedule: "Mon 03:00"
+# after sanoid daily snap, rollback point
+app_update_schedule: "Sat 04:00"
 
 # run when > N days since last: 6 = weekly, 13 = 2 weeks, 27 = 4 weeks
 scrub_every_days: 30

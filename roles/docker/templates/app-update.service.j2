@@ -1,0 +1,10 @@
+# MANAGED VIA ANSIBLE
+[Unit]
+Description=Update container images
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/app-update

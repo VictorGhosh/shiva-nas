@@ -1,0 +1,11 @@
+# MANAGED VIA ANSIBLE
+[Unit]
+Description=Update container images weekly
+
+[Timer]
+OnCalendar={{ app_update_schedule }}
+# box was off = run at next boot
+Persistent=true
+
+[Install]
+WantedBy=timers.target
