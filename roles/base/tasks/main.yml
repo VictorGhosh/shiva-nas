@@ -29,6 +29,22 @@
     state: started
     enabled: true
 
+# board temps + fans for node exporter
+- name: Load sensor modules at boot
+  ansible.builtin.copy:
+    content: "{{ item }}\n"
+    dest: "/etc/modules-load.d/{{ item }}.conf"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ sensor_modules }}"
+
+- name: Load sensor modules now
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ sensor_modules }}"
+
 # Prometheus process exporter
 - name: Install Prometheus process exporter
   ansible.builtin.apt:

@@ -20,5 +20,8 @@ lab_domain: !vault |
 # disabled
 krishna_backup_src: ""
 
+# vm, no sensor chip
+sensor_modules: []
+
 # default false in group_vars/apps.yml
 vaultwarden_signups_allowed: true

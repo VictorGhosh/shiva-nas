@@ -4,6 +4,10 @@ tailnet_apps:
   - grafana
   - vaultwarden
 
+# hwmon drivers nct6798 board chip: system temp/fans [] = skip
+sensor_modules:
+  - nct6775
+
 # p1 efi, p2 root, p3 swap
 ssd_part_num: 4
 

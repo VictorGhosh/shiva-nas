@@ -1714,7 +1714,7 @@
       "gridPos": {
         "x": 0,
         "y": 32,
-        "w": 8,
+        "w": 6,
         "h": 7
       },
       "targets": [
@@ -1766,9 +1766,9 @@
         "uid": "${ds}"
       },
       "gridPos": {
-        "x": 8,
+        "x": 6,
         "y": 32,
-        "w": 8,
+        "w": 6,
         "h": 7
       },
       "targets": [
@@ -1827,9 +1827,9 @@
         "uid": "${ds}"
       },
       "gridPos": {
-        "x": 16,
+        "x": 12,
         "y": 32,
-        "w": 8,
+        "w": 6,
         "h": 7
       },
       "targets": [
@@ -1850,6 +1850,33 @@
           "refId": "B",
           "expr": "node_hwmon_temp_celsius{job=\"node\", instance=\"shiva\", chip=~\".*nvme.*\", sensor=\"temp1\"}",
           "legendFormat": "SSD"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "refId": "C",
+          "expr": "node_hwmon_temp_celsius{job=\"node\", instance=\"shiva\", chip=~\"platform_nct6775.*\", sensor=\"temp1\"}",
+          "legendFormat": "System"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "refId": "D",
+          "expr": "node_hwmon_temp_celsius{job=\"node\", instance=\"shiva\", chip=~\"platform_nct6775.*\", sensor=\"temp2\"}",
+          "legendFormat": "Board near CPU"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "refId": "E",
+          "expr": "node_hwmon_temp_celsius{job=\"node\", instance=\"shiva\", chip=~\"platform_nct6775.*\", sensor=\"temp3\"}",
+          "legendFormat": "Ambient"
         }
       ],
       "fieldConfig": {
@@ -1878,7 +1905,117 @@
           "sort": "none"
         }
       },
-      "description": "Live. CPU is the package sensor, SSD is the nvme composite (puddle and the os). HDD temps are in the drives table, weekly."
+      "description": "Live. CPU is the package sensor, SSD is the nvme composite (puddle and the os), System is SYSTIN, Board near CPU is CPUTIN, Ambient is AUXTIN0 (flat under load, reads the room). HDD temps are in the drives table, weekly."
+    },
+    {
+      "type": "timeseries",
+      "title": "Fan",
+      "id": 41,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 32,
+        "w": 6,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "refId": "A",
+          "expr": "node_hwmon_fan_rpm{job=\"node\", instance=\"shiva\", chip=~\"platform_nct6775.*\", sensor=\"fan3\"}",
+          "legendFormat": "fan3"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "refId": "B",
+          "expr": "100 * node_hwmon_pwm{job=\"node\", instance=\"shiva\", chip=~\"platform_nct6775.*\", sensor=\"pwm3\"} / 255",
+          "legendFormat": "fan3 duty"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "rotrpm",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 200
+              }
+            ]
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fan3 duty"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.thresholdsStyle",
+                "value": {
+                  "mode": "off"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "Live, from the board chip. fan3 is the only header with a fan. RPM on the left, red line at 200 rpm means it stopped. Duty % on the right, set by the BIOS curve (20% at 40C up to 100% at 80C)."
     },
     {
       "type": "row",
