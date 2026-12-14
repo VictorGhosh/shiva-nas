@@ -1,0 +1,10 @@
+# MANAGED BY ANSIBLE
+[Unit]
+Description=Run compliance role weekly
+
+[Timer]
+OnCalendar={{ compliance_schedule }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

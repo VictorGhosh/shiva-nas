@@ -1,0 +1,7 @@
+# MANAGED BY ANSIBLE
+[Unit]
+Description=Weekly compliance role run
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/compliance-pull.sh

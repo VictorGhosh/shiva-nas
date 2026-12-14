@@ -1,0 +1,31 @@
+---
+- name: Install ansible-core for ansible-pull
+  ansible.builtin.apt:
+    name: ansible-core
+    state: present
+
+- name: Install compliance-pull script
+  ansible.builtin.copy:
+    src: compliance-pull.sh
+    dest: "/usr/local/sbin/compliance-pull.sh"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: 
+    - compliance-pull.service
+    - compliance-pull.timer
+
+- name: Enable compliance-pull timer
+  ansible.builtin.systemd_service:
+    name: compliance-pull.timer
+    state: started
+    enabled: true
+    daemon_reload: true
