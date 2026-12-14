@@ -37,7 +37,7 @@
         "type": "custom",
         "multi": true,
         "includeAll": true,
-        "query": "tank-maintenance.service,offsite-archive.service,mikrotik-backup.service,app-update.service,sanoid.service,sanoid-prune.service,zpool-metrics.service,tank-spindown.service",
+        "query": "tank-maintenance.service,offsite-archive.service,mikrotik-backup.service,app-update.service,sanoid.service,sanoid-prune.service,zpool-metrics.service,tank-spindown.service,compliance-pull.service",
         "current": {
           "text": [
             "All"
@@ -2685,6 +2685,155 @@
         "dedupStrategy": "none",
         "prettifyLogMessage": false,
         "showLabels": true,
+        "showCommonLabels": false
+      }
+    },
+    {
+      "type": "row",
+      "title": "Compliance (weekly ansible-pull)",
+      "id": 42,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 90,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Last compliance run",
+      "id": 43,
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 91,
+        "w": 5,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki}"
+          },
+          "refId": "A",
+          "expr": "last_over_time({job=\"journal\", unit=\"compliance-pull.service\"} |~ `changed=\\d+\\s+unreachable=` | regexp `changed=(?P<changed>\\d+)\\s+unreachable=(?P<unreachable>\\d+)\\s+failed=(?P<failed>\\d+)` | unwrap changed [8d]) by (unit) + last_over_time({job=\"journal\", unit=\"compliance-pull.service\"} |~ `changed=\\d+\\s+unreachable=` | regexp `changed=(?P<changed>\\d+)\\s+unreachable=(?P<unreachable>\\d+)\\s+failed=(?P<failed>\\d+)` | unwrap unreachable [8d]) by (unit) + last_over_time({job=\"journal\", unit=\"compliance-pull.service\"} |~ `changed=\\d+\\s+unreachable=` | regexp `changed=(?P<changed>\\d+)\\s+unreachable=(?P<unreachable>\\d+)\\s+failed=(?P<failed>\\d+)` | unwrap failed [8d]) by (unit)",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Compliant",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 1,
+                "to": 1000000000.0,
+                "result": {
+                  "text": "Not compliant",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No run in 8 days",
+                  "color": "red",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "noValue": "No run in 8 days",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      },
+      "description": "From the play recap of the last compliance-pull run. Red means drift (the report task shows as changed), a failed task, or no run in 8 days. The logs on the right show what drifted."
+    },
+    {
+      "type": "logs",
+      "title": "Compliance run",
+      "id": 44,
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki}"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 91,
+        "w": 19,
+        "h": 10
+      },
+      "description": "Output of compliance-pull.service, with blank lines and git step details removed and banner stars shortened. journalctl -u compliance-pull has the raw output.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki}"
+          },
+          "refId": "A",
+          "expr": "{job=\"journal\", unit=\"compliance-pull.service\"} !~ `^\\s*$` !~ `^\\s*(\"(after|before|changed|remote_url_changed|ansible_facts|discovered_interpreter_python)\":|[{}],?$)` | line_format `{{ regexReplaceAll \"\\\\s*\\\\*{4,}$\" __line__ \" ***\" }}`"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "prettifyLogMessage": false,
+        "showLabels": false,
         "showCommonLabels": false
       }
     }
