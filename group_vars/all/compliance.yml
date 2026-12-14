@@ -1,0 +1,40 @@
+--- # Vars checked by weekly compliance-pull
+
+# root fs dirs that shouldn't hold data. du -x skips zfs mounts
+compliance_root_paths: [/home, /root, /srv, /opt, /mnt, /usr/local]
+compliance_root_mb: 300
+
+### Ports
+# non loopback listeners below 32768
+compliance_ports:
+  - tcp/22      # ssh
+  - tcp/53      # coredns, tailnet
+  - udp/53
+  - tcp/80      # nginx
+  - tcp/443
+  - tcp/111     # rpcbind, nfs
+  - udp/111
+  - tcp/2049    # nfs
+  - tcp/9100    # node exporter
+  - tcp/9256    # process exporter
+  - udp/68      # dhcp
+  - udp/546     # dhcpv6
+
+# loaded systemd timers
+compliance_timers:
+  # custom
+  - tank-maintenance.timer
+  - mikrotik-backup.timer
+  - app-update.timer
+  - zpool-metrics.timer
+  - sanoid.timer
+  - compliance-pull.timer
+  # debian
+  - apt-daily.timer
+  - apt-daily-upgrade.timer
+  - dpkg-db-backup.timer
+  - e2scrub_all.timer
+  - fstrim.timer
+  - logrotate.timer
+  - man-db.timer
+  - systemd-tmpfiles-clean.timer
