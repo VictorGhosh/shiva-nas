@@ -15,5 +15,6 @@
     - offsite
     - tailscale
     - docker
+    - compliance_pull
     - role: compliance
       tags: compliance

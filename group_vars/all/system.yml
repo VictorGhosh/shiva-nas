@@ -90,6 +90,7 @@ zfs_pools:
 # root fs dirs that shouldn't hold data. du -x skips zfs mounts
 compliance_root_paths: [/home, /root, /srv, /opt, /mnt, /usr/local]
 compliance_root_mb: 500
+compliance_schedule: "Sat 10:00"
 
 ### Ports
 # non loopback listeners below 32768, checked by compliance
@@ -115,6 +116,7 @@ compliance_timers:
   - app-update.timer
   - zpool-metrics.timer
   - sanoid.timer
+  - compliance-pull.timer
   # debian
   - apt-daily.timer
   - apt-daily-upgrade.timer

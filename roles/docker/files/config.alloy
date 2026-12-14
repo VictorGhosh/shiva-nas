@@ -62,6 +62,14 @@ loki.process "journal_levels" {
       values = { level = "warning" }
     }
   }
+
+  // clean ansible recap, failed=0 isn't an error
+  stage.match {
+    selector = "{job=\"journal\"} |~ \"unreachable=0\\\\s+failed=0\\\\s\""
+    stage.static_labels {
+      values = { level = "info" }
+    }
+  }
 }
 
 // Forward logs to Loki endpoint
