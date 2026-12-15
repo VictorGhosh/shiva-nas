@@ -12,6 +12,16 @@
     group: root
     mode: '0755'
 
+# vaulted vars the pull needs, passed with -e. kept out of the repo
+- name: Write compliance-pull vars
+  ansible.builtin.copy:
+    content: "lab_domain: {{ lab_domain | to_json }}\n"
+    dest: /etc/compliance-pull.yml
+    owner: root
+    group: root
+    mode: '0600'
+  tags: no-compliance
+
 - name: Install systemd units
   ansible.builtin.template:
     src: "{{ item }}.j2"

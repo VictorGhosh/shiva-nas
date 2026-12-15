@@ -44,6 +44,8 @@
   loop: "{{ gf_dashboards | selectattr('source', 'equalto', 'file') }}"
   loop_control:
     label: "{{ item.name }}"
+  # some dashboard files are vaulted
+  tags: no-compliance
 
 - name: Import dashboards
   community.grafana.grafana_dashboard:

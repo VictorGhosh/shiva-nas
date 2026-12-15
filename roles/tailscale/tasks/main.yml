@@ -6,6 +6,8 @@
     owner: root
     group: root
     mode: "0644"
+  # always changed in check mode
+  tags: no-compliance
 
 - name: Add Tailscale apt repository
   ansible.builtin.copy:
