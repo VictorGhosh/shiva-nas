@@ -17,10 +17,13 @@
     architectures: amd64
     signed_by: https://download.docker.com/linux/debian/gpg
     state: present
+  register: docker_repo
 
+# updates are unattended-upgrades
 - name: Update apt cache with docker repo
   ansible.builtin.apt:
     update_cache: true
+  when: docker_repo is changed
 
 - name: Install docker and docker compose
   ansible.builtin.package:
