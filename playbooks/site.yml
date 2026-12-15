@@ -2,8 +2,14 @@
 - name: Configure NAS
   hosts: all
   become: true
-  vars_files: 
-    - ../secrets.yml
+  #vars_files: 
+  #  - ../secrets.yml
+
+  pre_tasks:
+    - name: Load secrets
+      ansible.builtin.include_vars:
+        file: ../secrets.yml
+      tags: [always, no-compliance]
 
   roles:
     - base
