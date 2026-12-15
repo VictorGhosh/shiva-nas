@@ -8,6 +8,7 @@
     group: "{{ app_uid }}"
     mode: '0400'
   no_log: true
+  tags: no-compliance
 
 # Nginx
 - name: Copy nginx config
@@ -69,3 +70,14 @@
     dest: "{{ app_paths.alloy }}/config.alloy"
     mode: '0644'
   notify: Restart alloy
+
+# Grafana
+- name: Write grafana admin password
+  ansible.builtin.copy:
+    content: "GF_SECURITY_ADMIN_PASSWORD={{ gf_admin_pass }}\n"
+    dest: "{{ app_paths.grafana }}/secrets.env"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  tags: no-compliance

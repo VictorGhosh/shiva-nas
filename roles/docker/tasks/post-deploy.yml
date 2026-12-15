@@ -27,6 +27,7 @@
     is_default: "{{ item.value.is_default | default(false) }}"
     state: present
   loop: "{{ gf_datasources | dict2items }}"
+  tags: no-compliance
 
 - name: Create dashboards dir
   ansible.builtin.file:
@@ -60,3 +61,4 @@
   loop: "{{ gf_dashboards }}"
   loop_control:
     label: "{{ item.name }}"
+  tags: no-compliance

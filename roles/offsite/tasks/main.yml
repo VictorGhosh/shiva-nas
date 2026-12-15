@@ -3,6 +3,7 @@
   ansible.builtin.assert:
     that: offsite_age_recipient is match('age1')
     fail_msg: "offsite_age_recipient needs the age1... public key"
+  tags: no-compliance
 
 - name: Install archive tools
   ansible.builtin.apt:
@@ -26,6 +27,7 @@
     owner: root
     group: root
     mode: '0755'
+  tags: no-compliance
 
 # started by tank-maintenance, no timer
 - name: Install systemd unit

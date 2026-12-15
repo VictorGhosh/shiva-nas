@@ -106,6 +106,7 @@
     group: root
     mode: '0600'
   no_log: true
+  tags: no-compliance
 
 - name: Trust krishna ssh host key
   ansible.builtin.known_hosts:
@@ -113,6 +114,7 @@
     name: "[krishna.lan]:2222"
     key: "[krishna.lan]:2222 {{ krishna_openssl_container_host_key }}"
     state: present
+  tags: no-compliance
 
 # docker dhcp issue
 - name: Bring nic up at boot so docker waits for dhcp

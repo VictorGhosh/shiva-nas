@@ -7,6 +7,7 @@
     group: root
     mode: '0600'
   no_log: true
+  tags: no-compliance
 
 - name: Trust router ssh host key
   ansible.builtin.known_hosts:
@@ -14,6 +15,7 @@
     name: "{{ mikrotik_backup_host }}"
     key: "{{ mikrotik_backup_host }} {{ mikrotik_host_key }}"
     state: present
+  tags: no-compliance
 
 # config has network layout, root only
 - name: Create backup dir

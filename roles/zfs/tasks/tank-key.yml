@@ -19,3 +19,4 @@
     group: root
     mode: '0400'
   no_log: true
+  tags: no-compliance

@@ -33,6 +33,7 @@
     group: root
     mode: '0644'
   notify: Reload exports
+  tags: no-compliance
 
 - name: Enable and start nfs-server
   ansible.builtin.systemd_service:

@@ -4,6 +4,18 @@
 compliance_root_paths: [/home, /root, /srv, /opt, /mnt, /usr/local]
 compliance_root_mb: 300
 
+### Skipped by site.yml (no-compliance tasks need secrets)
+# TODO: check these here instead
+# /etc/exports                      exists, export paths, 0644
+# /root/.ssh/krishna_backup         0600
+# /root/.ssh/mikrotik_backup        0600
+# /root/.ssh/known_hosts            krishna.lan:2222 + router entries
+# /usr/local/sbin/offsite-archive   0755
+# grafana secrets.env               0600
+# certbot cloudflare.ini            0400
+# /etc/zfs/keys/tank.key            0400
+# grafana datasources / dashboards  API only
+
 ### Ports
 # non loopback listeners below 32768
 compliance_ports:
