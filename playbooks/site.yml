@@ -23,8 +23,14 @@
     - syncoid
     - mikrotik_backup
     - offsite
-    - tailscale
-    - docker
+    
+    - role: tailscale
+      tags: docker
+    
+    - role: docker
+      tags: docker
+    
     - compliance_pull
+    
     - role: compliance
       tags: compliance
