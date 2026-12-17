@@ -105,8 +105,8 @@
 - name: Flush handlers for config changes
   ansible.builtin.meta: flush_handlers
 
-- name: Post container deployment tasks
-  ansible.builtin.import_tasks: post-deploy.yml
+- name: Post grafana deployment tasks
+  ansible.builtin.import_tasks: post-deploy-grafana.yml
 
 # weekly image updates
 - name: Install app update script

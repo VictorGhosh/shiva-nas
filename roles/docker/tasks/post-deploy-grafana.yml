@@ -5,7 +5,6 @@
     path: /etc/hosts
     line: "{{ lan_ip }} grafana.{{ lab_domain }}"
 
-# Grafana. items in host vars
 # fresh build: nginx needs certbot's cert and grafana needs to init its db
 - name: Wait for grafana through nginx
   ansible.builtin.uri:
@@ -64,3 +63,5 @@
   loop_control:
     label: "{{ item.name }}"
   tags: no-compliance
+
+

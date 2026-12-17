@@ -72,9 +72,16 @@
   notify: Restart alloy
 
 # Grafana
-- name: Write grafana admin password
+- name: Write grafana secrets
   ansible.builtin.copy:
-    content: "GF_SECURITY_ADMIN_PASSWORD={{ gf_admin_pass }}\n"
+    content: |
+      GF_SECURITY_ADMIN_PASSWORD={{ gf_admin_pass }}
+      GF_SMTP_ENABLED=true
+      GF_SMTP_HOST={{ gf_smtp_host }}
+      GF_SMTP_USER={{ gf_smtp_user }}
+      GF_SMTP_PASSWORD={{ gf_smtp_pass }}
+      GF_SMTP_FROM_ADDRESS={{ gf_smtp_from_address }}
+      GF_SMTP_FROM_NAME={{ ansible_facts["hostname"] }}
     dest: "{{ app_paths.grafana }}/secrets.env"
     owner: root
     group: root
