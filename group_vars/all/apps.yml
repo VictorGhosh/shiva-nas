@@ -18,19 +18,24 @@ vaultwarden_signups_allowed: false
 # Grafana datasources
 gf_datasources:
   prometheus-shiva:
+    uid: bg70km3qly2v4b
     ds_type: "prometheus"
     ds_url: "http://prometheus:9090"
     is_default: true
   prometheus-kubera:
+    uid: ag70km5x792iod
     ds_type: "prometheus"
     ds_url: "http://kubera.lan:9092"
   prometheus-krishna:
+    uid: dg70km7tvgkqoc
     ds_type: "prometheus"
     ds_url: "http://krishna.lan:9090"
   loki-shiva:
+    uid: fg70km9z7te68e
     ds_type: "loki"
     ds_url: "http://loki:3100"
   loki-krishna:
+    uid: cg70kmc3dpxq8e
     ds_type: "loki"
     ds_url: "http://krishna.lan:3100"
     manage_alerts: false # no ruler on krishna

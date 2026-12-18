@@ -7,6 +7,7 @@ apiVersion: 1
 datasources:
 {% for name, ds in gf_datasources.items() %}
   - name: {{ name }}
+    uid: {{ ds.uid }}
     type: {{ ds.ds_type }}
     access: proxy
     url: {{ ds.ds_url }}
