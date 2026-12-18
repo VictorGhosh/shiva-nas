@@ -1,0 +1,18 @@
+###
+# MANAGED VIA ANSIBLE
+###
+# grafana reads this at startup
+apiVersion: 1
+
+datasources:
+{% for name, ds in gf_datasources.items() %}
+  - name: {{ name }}
+    type: {{ ds.ds_type }}
+    access: proxy
+    url: {{ ds.ds_url }}
+    isDefault: {{ ds.is_default | default(false) | lower }}
+{% if ds.manage_alerts is defined %}
+    jsonData:
+      manageAlerts: {{ ds.manage_alerts | lower }}
+{% endif %}
+{% endfor %}

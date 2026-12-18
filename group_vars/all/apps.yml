@@ -33,6 +33,7 @@ gf_datasources:
   loki-krishna:
     ds_type: "loki"
     ds_url: "http://krishna.lan:3100"
+    manage_alerts: false # no ruler on krishna
 
 # Grafana dashboards. source picks how each one is fetched:
 #   grafana_com  id + revision from grafana.com

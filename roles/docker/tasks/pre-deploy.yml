@@ -88,3 +88,16 @@
     mode: '0600'
   no_log: true
   tags: no-compliance
+
+- name: Create grafana datasource provisioning dir
+  ansible.builtin.file:
+    path: "{{ app_paths.grafana }}/provisioning/datasources"
+    state: directory
+    mode: '0755'
+
+- name: Copy grafana datasources
+  ansible.builtin.template:
+    src: grafana-datasources.yml.j2
+    dest: "{{ app_paths.grafana }}/provisioning/datasources/datasources.yml"
+    mode: '0644'
+  notify: Restart grafana

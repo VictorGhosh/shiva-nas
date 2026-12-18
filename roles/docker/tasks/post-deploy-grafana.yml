@@ -14,20 +14,6 @@
   retries: 30
   delay: 5
 
-- name: Create data sources
-  community.grafana.grafana_datasource:
-    grafana_url: "https://grafana.{{ lab_domain }}"
-    grafana_user: "admin"
-    grafana_password: "{{ gf_admin_pass }}"
-    access: "proxy"
-    name: "{{ item.key }}"
-    ds_type: "{{ item.value.ds_type }}"
-    ds_url: "{{ item.value.ds_url }}"
-    is_default: "{{ item.value.is_default | default(false) }}"
-    state: present
-  loop: "{{ gf_datasources | dict2items }}"
-  tags: no-compliance
-
 - name: Create dashboards dir
   ansible.builtin.file:
     path: "{{ app_paths.grafana }}/dashboards"

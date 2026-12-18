@@ -19,6 +19,7 @@ services:
       - secrets.env
     volumes:
       - {{ app_paths.grafana }}/data:/var/lib/grafana
+      - {{ app_paths.grafana }}/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
 
 networks:
   appnet:
