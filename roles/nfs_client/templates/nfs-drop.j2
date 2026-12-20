@@ -1,0 +1,15 @@
+#!/bin/sh
+# MANAGED BY ANSIBLE
+# NetworkManager dispatcher: $1 = interface, $2 = event
+[ "$1" = tailscale0 ] && exit 0
+
+case "$2" in
+    up|down)
+        # lazy, works with server unreachable. automount points stay
+        findmnt -rn -t nfs4 -o TARGET | while read -r m; do
+            case "$m" in
+                {{ nfs_client_root }}/*) umount -l "$m" ;;
+            esac
+        done
+        ;;
+esac

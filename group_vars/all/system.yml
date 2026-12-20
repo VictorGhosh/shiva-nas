@@ -92,6 +92,15 @@ nfs_exports:
   puddle/data/files:
     clients: "{{ nfs_clients }}"
 
+# client side (client.yml)
+nfs_client_host: shiva
+nfs_client_root: /mnt/shiva
+# softerr: error instead of hang when shiva unreachable
+nfs_client_opts: _netdev,x-systemd.automount,x-systemd.idle-timeout=10min,x-systemd.mount-timeout=10s,softerr,timeo=100,retrans=2
+# name not ip: router answers lan, magicdns answers tailnet
+nfs_client_server: "{{ nfs_client_host }}"
+nfs_client_exports: "{{ hostvars[nfs_client_host].nfs_exports.keys() | list }}"
+
 ### Backups
 backup_source: "{{ cache_pool }}/data"
 backup_target: "{{ tank_pool }}/backups/{{ cache_pool }}"
