@@ -12,7 +12,7 @@ Data moves down three levels:
 
 1. **Snapshots** on puddle, by sanoid. Retention is set per dataset
 2. **Weekly to tank.** One timer wakes the HDDs, pulls backups from my other server over ssh, sends puddle's snapshots to tank with syncoid, runs a scrub and SMART tests when they're due, then exports the pool so the drives spin back down.
-3. **Weekly offsite archive.** The things I can't lose are tarred from a snapshot, compressed and encrypted with age. I copy the newest archive offiste by hand. The server only has the public key.
+3. **Weekly offsite archive.** The things I can't lose are tarred from a snapshot, compressed and encrypted with age. The server only has the public key.
 
 ## Recovery
 SOPs for myself in case of disaster are in the Disaster Recovery section. Most have been tested on a dev vm.
@@ -59,7 +59,7 @@ secrets.yml         vault: keys, passwords, IPs
 roles/
   base  zfs  nfs  sanoid  syncoid  tailscale  docker
   mikrotik_backup   weekly router config export
-  offsite           encrypted archive for iCloud
+  offsite           encrypted archive
   compliance        drift report, --tags compliance
   nfs_client        client playbook only
 unraid_archive/     old unraid scripts, reference only
