@@ -42,7 +42,7 @@ zfs_pools:
         snapshots: files
         props:
           snapdir: visible
-        # offsite: [legal, bitwarden-export]
+          offsite: [career, finance, housing, ids_and_certs, lab, unsorted]
       data/backups:
         snapshots: backups
         props:
